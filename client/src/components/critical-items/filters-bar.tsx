@@ -21,10 +21,10 @@ interface FiltersBarProps {
 
 export default function FiltersBar({ defaultDate, onFiltersChange }: FiltersBarProps) {
   const [filters, setFilters] = useState({
-    department: "",
-    project: "",
-    criticality: "",
-    status: "",
+    department: "all",
+    project: "all",
+    criticality: "all",
+    status: "all",
     date: defaultDate || "",
   });
   
@@ -47,7 +47,15 @@ export default function FiltersBar({ defaultDate, onFiltersChange }: FiltersBarP
   }, [defaultDate]);
 
   useEffect(() => {
-    onFiltersChange?.(filters);
+    // Convert "all" values to empty strings for the API
+    const apiFilters = {
+      ...filters,
+      department: filters.department === "all" ? "" : filters.department,
+      project: filters.project === "all" ? "" : filters.project,
+      criticality: filters.criticality === "all" ? "" : filters.criticality,
+      status: filters.status === "all" ? "" : filters.status,
+    };
+    onFiltersChange?.(apiFilters);
   }, [filters, onFiltersChange]);
 
   const handleFilterChange = (key: string, value: string) => {
@@ -68,7 +76,7 @@ export default function FiltersBar({ defaultDate, onFiltersChange }: FiltersBarP
                   <SelectValue placeholder="All Departments" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Departments</SelectItem>
+                  <SelectItem value="all">All Departments</SelectItem>
                   {departments?.map((dept: any) => (
                     <SelectItem key={dept.id} value={dept.id.toString()}>
                       {dept.name}
@@ -85,7 +93,7 @@ export default function FiltersBar({ defaultDate, onFiltersChange }: FiltersBarP
                   <SelectValue placeholder="All Projects" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Projects</SelectItem>
+                  <SelectItem value="all">All Projects</SelectItem>
                   {projects?.map((project: any) => (
                     <SelectItem key={project.id} value={project.id.toString()}>
                       {project.name}
@@ -102,7 +110,7 @@ export default function FiltersBar({ defaultDate, onFiltersChange }: FiltersBarP
                   <SelectValue placeholder="All Priorities" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Priorities</SelectItem>
+                  <SelectItem value="all">All Priorities</SelectItem>
                   {CRITICALITY_LEVELS.map((level) => (
                     <SelectItem key={level.value} value={level.value}>
                       {level.label}
@@ -119,7 +127,7 @@ export default function FiltersBar({ defaultDate, onFiltersChange }: FiltersBarP
                   <SelectValue placeholder="All Status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Status</SelectItem>
+                  <SelectItem value="all">All Status</SelectItem>
                   {STATUS_OPTIONS.map((status) => (
                     <SelectItem key={status.value} value={status.value}>
                       {status.label}

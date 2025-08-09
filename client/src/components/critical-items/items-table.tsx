@@ -43,8 +43,18 @@ export default function ItemsTable({ title, defaultFilters, showAddButton = fals
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  const queryParams = new URLSearchParams();
+  if (defaultFilters?.date) queryParams.append('date', defaultFilters.date);
+  if (defaultFilters?.departmentId) queryParams.append('departmentId', defaultFilters.departmentId.toString());
+  if (defaultFilters?.projectId) queryParams.append('projectId', defaultFilters.projectId.toString());
+  if (defaultFilters?.criticalityLevel) queryParams.append('criticalityLevel', defaultFilters.criticalityLevel);
+  if (defaultFilters?.status) queryParams.append('status', defaultFilters.status);
+  if (defaultFilters?.leadName) queryParams.append('leadName', defaultFilters.leadName);
+  if (defaultFilters?.search) queryParams.append('search', defaultFilters.search);
+  
   const { data: items, error } = useQuery({
     queryKey: ['/api/critical-items', defaultFilters],
+    queryFn: () => fetch(`/api/critical-items?${queryParams.toString()}`).then(res => res.json()),
     retry: false,
   });
 

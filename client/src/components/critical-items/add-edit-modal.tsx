@@ -207,7 +207,7 @@ export default function AddEditModal({ isOpen, onClose, item }: AddEditModalProp
                   <FormItem>
                     <FormLabel>Lead Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter lead name" {...field} />
+                      <Input placeholder="Enter lead name" {...field} value={field.value || ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -221,8 +221,8 @@ export default function AddEditModal({ isOpen, onClose, item }: AddEditModalProp
                   <FormItem>
                     <FormLabel>Project</FormLabel>
                     <Select
-                      onValueChange={(value) => field.onChange(value ? Number(value) : null)}
-                      value={field.value?.toString() || ""}
+                      onValueChange={(value) => field.onChange(value === "none" ? null : Number(value))}
+                      value={field.value?.toString() || "none"}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -230,7 +230,7 @@ export default function AddEditModal({ isOpen, onClose, item }: AddEditModalProp
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">No project</SelectItem>
+                        <SelectItem value="none">No project</SelectItem>
                         {projects?.map((project: any) => (
                           <SelectItem key={project.id} value={project.id.toString()}>
                             {project.name}
@@ -274,6 +274,7 @@ export default function AddEditModal({ isOpen, onClose, item }: AddEditModalProp
                         placeholder="Progress completed"
                         rows={2}
                         {...field} 
+                        value={field.value || ""}
                       />
                     </FormControl>
                     <FormMessage />
@@ -292,6 +293,7 @@ export default function AddEditModal({ isOpen, onClose, item }: AddEditModalProp
                         placeholder="Remaining work"
                         rows={2}
                         {...field} 
+                        value={field.value || ""}
                       />
                     </FormControl>
                     <FormMessage />
@@ -308,7 +310,7 @@ export default function AddEditModal({ isOpen, onClose, item }: AddEditModalProp
                   <FormItem>
                     <FormLabel>Start Date</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input type="date" {...field} value={field.value || ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -322,7 +324,7 @@ export default function AddEditModal({ isOpen, onClose, item }: AddEditModalProp
                   <FormItem>
                     <FormLabel>Completion Date</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input type="date" {...field} value={field.value || ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -406,6 +408,7 @@ export default function AddEditModal({ isOpen, onClose, item }: AddEditModalProp
                         placeholder="Required resources and dependencies"
                         rows={2}
                         {...field} 
+                        value={field.value || ""}
                       />
                     </FormControl>
                     <FormMessage />

@@ -22,7 +22,8 @@ export default function Dashboard() {
   });
 
   const { data: todayItems, error: itemsError } = useQuery({
-    queryKey: ['/api/critical-items', { date: today }],
+    queryKey: ['/api/critical-items', `date=${today}`],
+    queryFn: () => fetch(`/api/critical-items?date=${today}`).then(res => res.json()),
     retry: false,
   });
 
@@ -78,7 +79,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Notification Bar */}
-      <NotificationBar items={todayItems || []} />
+      <NotificationBar items={Array.isArray(todayItems) ? todayItems : []} />
       
       <div className="flex h-screen bg-gray-50">
         {/* Sidebar */}
