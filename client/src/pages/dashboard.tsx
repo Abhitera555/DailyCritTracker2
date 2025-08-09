@@ -226,8 +226,17 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
+                  {/* Show Today's Summary button when all leads have updates */}
+                  {leadStats.every(lead => lead.hasItems) && (
+                    <Link href="/meeting-summary">
+                      <Button size="sm" className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 animate-pulse">
+                        <Calendar className="h-4 w-4 mr-2" />
+                        Today's Summary
+                      </Button>
+                    </Link>
+                  )}
                   <Link href="/meeting-summary">
-                    <Button size="sm" className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700">
+                    <Button size="sm" variant="outline" className="border-green-500 text-green-600 hover:bg-green-50">
                       <Calendar className="h-4 w-4 mr-2" />
                       Meeting Summary
                     </Button>
@@ -236,6 +245,26 @@ export default function Dashboard() {
                 </div>
               </div>
             </div>
+
+            {/* Meeting Completion Status */}
+            {leadStats.every(lead => lead.hasItems) && (
+              <div className="mb-6 p-4 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <CheckCircle className="h-6 w-6 text-green-600" />
+                    <div>
+                      <h3 className="font-semibold text-green-800">Meeting Complete!</h3>
+                      <p className="text-sm text-green-600">All leads have provided their updates for today</p>
+                    </div>
+                  </div>
+                  <Link href="/meeting-summary">
+                    <Button className="bg-green-600 hover:bg-green-700 text-white">
+                      View Complete Summary
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            )}
 
             {/* Stats Overview */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
