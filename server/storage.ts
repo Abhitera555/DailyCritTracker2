@@ -22,7 +22,7 @@ import {
   type LeadNamesStorage,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, gte, lte, ilike, or, lt, isNotNull, asc } from "drizzle-orm";
+import { eq, and, desc, gte, lte, ilike, or, lt, isNotNull, asc, sql, inArray } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
@@ -141,7 +141,7 @@ export class DatabaseStorage implements IStorage {
   async updateProject(id: number, project: Partial<InsertProject>): Promise<Project> {
     const [updated] = await db
       .update(projects)
-      .set({ ...project, updatedAt: new Date() })
+      .set(project)
       .where(eq(projects.id, id))
       .returning();
     return updated;
@@ -150,7 +150,7 @@ export class DatabaseStorage implements IStorage {
   async updateDepartment(id: number, department: Partial<InsertDepartment>): Promise<Department> {
     const [updated] = await db
       .update(departments)
-      .set({ ...department, updatedAt: new Date() })
+      .set(department)
       .where(eq(departments.id, id))
       .returning();
     return updated;
@@ -287,10 +287,7 @@ export class DatabaseStorage implements IStorage {
 
     const results = await query.orderBy(desc(criticalItems.updatedAt));
     
-    return results.map(row => ({
-      ...row,
-      project: row.project.id ? row.project : undefined,
-    }));
+    return results as CriticalItemWithProject[];
   }
 
   async getLeadNames(): Promise<string[]> {
@@ -369,10 +366,7 @@ export class DatabaseStorage implements IStorage {
 
     if (!result) return undefined;
 
-    return {
-      ...result,
-      project: result.project.id ? result.project : undefined,
-    };
+    return result as CriticalItemWithProject;
   }
 
   async createCriticalItem(item: InsertCriticalItem): Promise<CriticalItem> {

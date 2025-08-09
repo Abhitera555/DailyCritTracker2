@@ -625,7 +625,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const htmlContent = generateMeetingSummaryHTML(items, date);
       
       // Send email to each recipient using nodemailer directly
-      const transporter = nodemailer.createTransporter({
+      const transporter = nodemailer.createTransport({
         service: 'gmail', // This can be configured based on email provider
         auth: {
           user: process.env.EMAIL_USER || 'test@example.com',

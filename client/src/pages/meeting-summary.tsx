@@ -39,12 +39,12 @@ export default function MeetingSummary() {
   const { toast } = useToast();
 
   // Fetch today's critical items
-  const { data: criticalItems, isLoading } = useQuery({
+  const { data: criticalItems = [], isLoading } = useQuery({
     queryKey: ['/api/critical-items', selectedDate],
   });
 
   // Fetch email recipients
-  const { data: emailRecipients } = useQuery({
+  const { data: emailRecipients = [] } = useQuery({
     queryKey: ['/api/email-recipients'],
   });
 
