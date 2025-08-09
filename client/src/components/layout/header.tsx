@@ -14,7 +14,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Search, Plus, User, LogOut } from "lucide-react";
 import AddEditModal from "@/components/critical-items/add-edit-modal";
 
-export default function Header() {
+interface HeaderProps {
+  onAddItemClick?: () => void;
+}
+
+export default function Header({ onAddItemClick }: HeaderProps = {}) {
   const { user } = useAuth();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -62,14 +66,16 @@ export default function Header() {
               <Search className="absolute left-3 top-2.5 h-5 w-5 text-slate-400" />
             </div>
             
-            {/* Add New Item Button */}
-            <Button 
-              onClick={() => setIsAddModalOpen(true)}
-              className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all duration-200 font-medium"
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Add Item
-            </Button>
+            {/* Add New Item Button - Fixed Position */}
+            <div className="relative">
+              <Button 
+                onClick={onAddItemClick || (() => {})}
+                className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 font-medium px-6 py-2.5 rounded-xl"
+              >
+                <Plus className="mr-2 h-5 w-5" />
+                Add Critical Item
+              </Button>
+            </div>
             
             {/* User Profile */}
             <DropdownMenu>

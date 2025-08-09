@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -9,10 +9,12 @@ import NotificationBar from "@/components/layout/notification-bar";
 import StatsCards from "@/components/critical-items/stats-cards";
 import FiltersBar from "@/components/critical-items/filters-bar";
 import ItemsTable from "@/components/critical-items/items-table";
+import ImprovedAddEditModal from "@/components/critical-items/improved-add-edit-modal";
 
 export default function Dashboard() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   
   const today = new Date().toISOString().split('T')[0];
 
@@ -88,7 +90,7 @@ export default function Dashboard() {
         {/* Main Content */}
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Header */}
-          <Header />
+          <Header onAddItemClick={() => setIsAddModalOpen(true)} />
           
           {/* Content */}
           <main className="flex-1 overflow-y-auto p-6 bg-gradient-to-br from-slate-50/50 to-white/50">
@@ -100,13 +102,20 @@ export default function Dashboard() {
             
             {/* Critical Items Table */}
             <ItemsTable 
-              title="Today's Critical Items" 
+              title="Today's Critical Items (Including Pending from Previous Days)" 
               defaultFilters={{ date: today }}
-              showAddButton={true}
+              showAddButton={false}
             />
           </main>
         </div>
       </div>
+      
+      {/* Improved Add/Edit Modal */}
+      <ImprovedAddEditModal 
+        isOpen={isAddModalOpen} 
+        onClose={() => setIsAddModalOpen(false)} 
+        selectedDate={today}
+      />
     </div>
   );
 }

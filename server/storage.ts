@@ -17,7 +17,7 @@ import {
   type InsertEmailLog,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, gte, lte, ilike, or } from "drizzle-orm";
+import { eq, and, desc, gte, lte, ilike, or, lt, isNotNull, asc } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
@@ -48,6 +48,10 @@ export interface IStorage {
   updateCriticalItem(id: number, item: Partial<InsertCriticalItem>): Promise<CriticalItem>;
   deleteCriticalItem(id: number): Promise<void>;
   carryForwardPendingItems(fromDate: string, toDate: string): Promise<void>;
+  
+  // Lead name operations
+  getLeadNames(): Promise<string[]>;
+  getUsedLeadNamesForDate(date: string): Promise<string[]>;
   
   // Email operations
   createEmailLog(emailLog: InsertEmailLog): Promise<EmailLog>;
@@ -158,7 +162,19 @@ export class DatabaseStorage implements IStorage {
     const conditions = [];
 
     if (filters?.date) {
-      conditions.push(eq(criticalItems.meetingDate, filters.date));
+      // Include items for the specified date OR pending items from previous days
+      conditions.push(
+        or(
+          eq(criticalItems.meetingDate, filters.date),
+          and(
+            lt(criticalItems.meetingDate, filters.date),
+            or(
+              eq(criticalItems.status, 'pending'),
+              eq(criticalItems.status, 'in_progress')
+            )
+          )
+        )
+      );
     }
 
     if (filters?.departmentId) {
@@ -201,6 +217,30 @@ export class DatabaseStorage implements IStorage {
       ...row,
       project: row.project.id ? row.project : undefined,
     }));
+  }
+
+  async getLeadNames(): Promise<string[]> {
+    const results = await db
+      .selectDistinct({ leadName: criticalItems.leadName })
+      .from(criticalItems)
+      .where(isNotNull(criticalItems.leadName))
+      .orderBy(asc(criticalItems.leadName));
+    
+    return results.map(r => r.leadName).filter(Boolean) as string[];
+  }
+
+  async getUsedLeadNamesForDate(date: string): Promise<string[]> {
+    const results = await db
+      .selectDistinct({ leadName: criticalItems.leadName })
+      .from(criticalItems)
+      .where(
+        and(
+          eq(criticalItems.meetingDate, date),
+          isNotNull(criticalItems.leadName)
+        )
+      );
+    
+    return results.map(r => r.leadName).filter(Boolean) as string[];
   }
 
   async getCriticalItemById(id: number): Promise<CriticalItemWithProject | undefined> {

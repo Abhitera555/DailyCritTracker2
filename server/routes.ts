@@ -138,6 +138,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get lead names endpoint
+  app.get('/api/lead-names', isAuthenticated, async (req, res) => {
+    try {
+      const leadNames = await storage.getLeadNames();
+      res.json(leadNames);
+    } catch (error) {
+      console.error("Error fetching lead names:", error);
+      res.status(500).json({ message: "Failed to fetch lead names" });
+    }
+  });
+
+  // Get used lead names for a specific date
+  app.get('/api/lead-names/used/:date', isAuthenticated, async (req, res) => {
+    try {
+      const date = req.params.date;
+      const usedNames = await storage.getUsedLeadNamesForDate(date);
+      res.json(usedNames);
+    } catch (error) {
+      console.error("Error fetching used lead names:", error);
+      res.status(500).json({ message: "Failed to fetch used lead names" });
+    }
+  });
+
   app.delete('/api/critical-items/:id', isAuthenticated, async (req, res) => {
     try {
       const id = Number(req.params.id);
