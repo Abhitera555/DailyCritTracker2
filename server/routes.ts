@@ -100,6 +100,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/critical-items/:id', isAuthenticated, async (req, res) => {
     try {
       const id = Number(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid critical item ID" });
+      }
       const item = await storage.getCriticalItemById(id);
       if (!item) {
         return res.status(404).json({ message: "Critical item not found" });

@@ -30,7 +30,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest } from "@/lib/queryClient";
-import { insertCriticalItemSchema, CriticalItemWithProject } from "@shared/schema";
+import { insertCriticalItemSchema, CriticalItemWithProject, Project } from "@shared/schema";
 import { CRITICALITY_LEVELS, STATUS_OPTIONS } from "@/types";
 
 const formSchema = insertCriticalItemSchema.extend({
@@ -65,7 +65,7 @@ export default function AddEditModal({ isOpen, onClose, item }: AddEditModalProp
     },
   });
 
-  const { data: projects } = useQuery({
+  const { data: projects } = useQuery<Project[]>({
     queryKey: ['/api/projects'],
     retry: false,
   });
@@ -221,8 +221,8 @@ export default function AddEditModal({ isOpen, onClose, item }: AddEditModalProp
                   <FormItem>
                     <FormLabel>Project</FormLabel>
                     <Select
-                      onValueChange={(value) => field.onChange(value === "none" ? null : Number(value))}
-                      value={field.value?.toString() || "none"}
+                      onValueChange={(value) => field.onChange(value === "0" ? null : Number(value))}
+                      value={field.value?.toString() || "0"}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -230,8 +230,8 @@ export default function AddEditModal({ isOpen, onClose, item }: AddEditModalProp
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="none">No project</SelectItem>
-                        {projects?.map((project: any) => (
+                        <SelectItem value="0">No project</SelectItem>
+                        {projects?.map((project) => (
                           <SelectItem key={project.id} value={project.id.toString()}>
                             {project.name}
                           </SelectItem>

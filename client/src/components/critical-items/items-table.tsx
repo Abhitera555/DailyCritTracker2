@@ -53,7 +53,7 @@ export default function ItemsTable({ title, defaultFilters, showAddButton = fals
   if (defaultFilters?.search) queryParams.append('search', defaultFilters.search);
   
   const { data: items, error } = useQuery({
-    queryKey: ['/api/critical-items', defaultFilters],
+    queryKey: ['/api/critical-items', queryParams.toString()],
     queryFn: () => fetch(`/api/critical-items?${queryParams.toString()}`).then(res => res.json()),
     retry: false,
   });
