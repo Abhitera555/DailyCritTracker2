@@ -159,39 +159,63 @@ export default function Dashboard() {
               
               {/* Lead Status Bar */}
               {Array.isArray(leadNames) && leadNames.length > 0 && (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-                  {leadStats.map((lead: any) => (
-                    <div
-                      key={lead.leadName}
-                      onClick={() => {
-                        setSelectedLead(lead.leadName);
-                        setShowMeetingPanel(true);
-                      }}
-                      className={`p-3 rounded-lg border-2 cursor-pointer transition-all duration-200 hover:shadow-md ${
-                        selectedLead === lead.leadName
-                          ? 'border-purple-400 bg-purple-100'
-                          : lead.allCompleted 
-                          ? 'bg-green-50 border-green-200 hover:border-green-300'
-                          : lead.hasItems
-                          ? 'bg-orange-50 border-orange-200 hover:border-orange-300'
-                          : 'bg-white border-slate-200 hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="flex items-center space-x-2">
-                        <div className={`w-3 h-3 rounded-full ${
-                          lead.allCompleted 
-                            ? 'bg-green-500'
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+                    {leadStats.map((lead: any) => (
+                      <div
+                        key={lead.leadName}
+                        onClick={() => {
+                          setSelectedLead(lead.leadName);
+                          setShowMeetingPanel(true);
+                        }}
+                        className={`p-3 rounded-lg border-2 cursor-pointer transition-all duration-200 hover:shadow-md ${
+                          selectedLead === lead.leadName
+                            ? 'border-purple-400 bg-purple-100'
+                            : lead.allCompleted 
+                            ? 'bg-green-50 border-green-200 hover:border-green-300'
                             : lead.hasItems
-                            ? 'bg-orange-500'
-                            : 'bg-slate-300'
-                        }`} />
-                        <span className="font-medium text-sm text-slate-800">{lead.leadName}</span>
+                            ? 'bg-orange-50 border-orange-200 hover:border-orange-300'
+                            : 'bg-white border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="flex items-center space-x-2">
+                          <div className={`w-3 h-3 rounded-full ${
+                            lead.allCompleted 
+                              ? 'bg-green-500'
+                              : lead.hasItems
+                              ? 'bg-orange-500'
+                              : 'bg-slate-300'
+                          }`} />
+                          <span className="font-medium text-sm text-slate-800">{lead.leadName}</span>
+                        </div>
+                        <div className="mt-1 text-xs text-slate-600">
+                          {lead.hasItems ? `${lead.completed}/${lead.total} done` : 'No items'}
+                        </div>
                       </div>
-                      <div className="mt-1 text-xs text-slate-600">
-                        {lead.hasItems ? `${lead.completed}/${lead.total} done` : 'No items'}
+                    ))}
+                  </div>
+                  
+                  {/* Today's Summary Button - Prominent display when all leads have updates */}
+                  {leadStats.length > 0 && leadStats.every(lead => lead.hasItems) && (
+                    <div className="flex justify-center mt-6 p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
+                      <div className="text-center">
+                        <div className="flex items-center justify-center mb-2">
+                          <CheckCircle className="h-6 w-6 text-green-600 mr-2" />
+                          <span className="text-lg font-semibold text-green-800">All Leads Updated!</span>
+                        </div>
+                        <p className="text-sm text-green-600 mb-4">Ready to view today's complete meeting summary</p>
+                        <Link href="/meeting-summary">
+                          <Button 
+                            size="lg" 
+                            className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-8 py-3 rounded-full font-semibold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
+                          >
+                            <Calendar className="h-5 w-5 mr-3" />
+                            View Today's Summary
+                          </Button>
+                        </Link>
                       </div>
                     </div>
-                  ))}
+                  )}
                 </div>
               )}
             </div>
