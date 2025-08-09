@@ -121,7 +121,10 @@ export default function Dashboard() {
         {/* Main Content */}
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Header */}
-          <Header onAddItemClick={() => setShowMeetingPanel(true)} />
+          <Header onAddItemClick={() => {
+            setSelectedLead(null); // Clear selected lead so user has to choose
+            setShowMeetingPanel(true);
+          }} />
           
           {/* Meeting Workflow Section - NEW */}
           <div className="bg-gradient-to-r from-purple-50 to-indigo-50 border-b border-purple-200 p-4">

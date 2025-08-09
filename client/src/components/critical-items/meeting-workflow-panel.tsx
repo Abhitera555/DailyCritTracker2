@@ -52,6 +52,10 @@ export function MeetingWorkflowPanel({ selectedDate, selectedLead, onLeadChange 
     queryKey: ['/api/projects'],
   });
 
+  const { data: leadNames } = useQuery({
+    queryKey: ['/api/lead-names'],
+  });
+
   const { data: leadItems } = useQuery({
     queryKey: ['/api/critical-items/lead', selectedLead, 'date', selectedDate],
     enabled: !!selectedLead,
@@ -169,10 +173,31 @@ export function MeetingWorkflowPanel({ selectedDate, selectedLead, onLeadChange 
           <p className="text-sm text-slate-600">Select a lead from the list to add critical items</p>
         </div>
         <div className="flex-1 flex items-center justify-center p-6">
-          <div className="text-center text-slate-500">
+          <div className="text-center text-slate-500 w-full max-w-sm">
             <User className="mx-auto h-16 w-16 text-slate-300 mb-4" />
-            <p className="text-lg font-medium mb-2">No Lead Selected</p>
-            <p className="text-sm">Click on a lead name from the left panel to start adding critical items</p>
+            <p className="text-lg font-medium mb-2">Select a Lead</p>
+            <p className="text-sm mb-6">Choose which lead you want to add critical items for</p>
+            
+            {/* Lead Selection Dropdown */}
+            {leadNames && leadNames.length > 0 ? (
+              <Select onValueChange={onLeadChange}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select a lead..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {leadNames.map((leadName: string) => (
+                    <SelectItem key={leadName} value={leadName}>
+                      <div className="flex items-center space-x-2">
+                        <User className="h-4 w-4" />
+                        <span>{leadName}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="text-sm text-slate-500">No leads available. Please add lead names in Masters section.</p>
+            )}
           </div>
         </div>
       </div>
