@@ -195,27 +195,25 @@ export default function Dashboard() {
                     ))}
                   </div>
                   
-                  {/* Today's Summary Button - Prominent display when all leads have updates */}
-                  {leadStats.length > 0 && leadStats.every(lead => lead.hasItems) && (
-                    <div className="flex justify-center mt-6 p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
-                      <div className="text-center">
-                        <div className="flex items-center justify-center mb-2">
-                          <CheckCircle className="h-6 w-6 text-green-600 mr-2" />
-                          <span className="text-lg font-semibold text-green-800">All Leads Updated!</span>
-                        </div>
-                        <p className="text-sm text-green-600 mb-4">Ready to view today's complete meeting summary</p>
-                        <Link href="/meeting-summary">
-                          <Button 
-                            size="lg" 
-                            className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-8 py-3 rounded-full font-semibold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
-                          >
-                            <Calendar className="h-5 w-5 mr-3" />
-                            View Today's Summary
-                          </Button>
-                        </Link>
+                  {/* Always Visible Today's Summary Button */}
+                  <div className="flex justify-center mt-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+                    <div className="text-center">
+                      <div className="flex items-center justify-center mb-2">
+                        <Calendar className="h-6 w-6 text-blue-600 mr-2" />
+                        <span className="text-lg font-semibold text-blue-800">Meeting Summary</span>
                       </div>
+                      <p className="text-sm text-blue-600 mb-4">View complete summary of all lead activities for today</p>
+                      <Link href="/meeting-summary">
+                        <Button 
+                          size="lg" 
+                          className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-8 py-3 rounded-full font-semibold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
+                        >
+                          <Calendar className="h-5 w-5 mr-3" />
+                          Today's Summary
+                        </Button>
+                      </Link>
                     </div>
-                  )}
+                  </div>
                 </div>
               )}
             </div>
@@ -250,45 +248,12 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  {/* Show Today's Summary button when all leads have updates */}
-                  {leadStats.every(lead => lead.hasItems) && (
-                    <Link href="/meeting-summary">
-                      <Button size="sm" className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 animate-pulse">
-                        <Calendar className="h-4 w-4 mr-2" />
-                        Today's Summary
-                      </Button>
-                    </Link>
-                  )}
-                  <Link href="/meeting-summary">
-                    <Button size="sm" variant="outline" className="border-green-500 text-green-600 hover:bg-green-50">
-                      <Calendar className="h-4 w-4 mr-2" />
-                      Meeting Summary
-                    </Button>
-                  </Link>
                   <SendMeetingSummary meetingDate={selectedDate} />
                 </div>
               </div>
             </div>
 
-            {/* Meeting Completion Status */}
-            {leadStats.every(lead => lead.hasItems) && (
-              <div className="mb-6 p-4 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <CheckCircle className="h-6 w-6 text-green-600" />
-                    <div>
-                      <h3 className="font-semibold text-green-800">Meeting Complete!</h3>
-                      <p className="text-sm text-green-600">All leads have provided their updates for today</p>
-                    </div>
-                  </div>
-                  <Link href="/meeting-summary">
-                    <Button className="bg-green-600 hover:bg-green-700 text-white">
-                      View Complete Summary
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            )}
+
 
             {/* Stats Overview */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
