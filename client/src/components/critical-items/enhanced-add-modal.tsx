@@ -162,7 +162,7 @@ export default function EnhancedAddModal({
   // Mutations
   const createMutation = useMutation({
     mutationFn: async (data: z.infer<typeof formSchema>) => {
-      return await apiRequest('/api/critical-items', { method: 'POST', body: data });
+      return await apiRequest('POST', '/api/critical-items', data);
     },
     onSuccess: () => {
       toast({ title: "Success", description: "Critical item created successfully" });
@@ -193,10 +193,7 @@ export default function EnhancedAddModal({
 
   const updateMutation = useMutation({
     mutationFn: async (data: z.infer<typeof formSchema>) => {
-      return await apiRequest(`/api/critical-items/${editingItem?.id}`, {
-        method: 'PUT',
-        body: data,
-      });
+      return await apiRequest('PUT', `/api/critical-items/${editingItem?.id}`, data);
     },
     onSuccess: () => {
       toast({ title: "Success", description: "Critical item updated successfully" });
@@ -303,7 +300,7 @@ export default function EnhancedAddModal({
                         Project (Optional)
                       </FormLabel>
                       <Select
-                        onValueChange={(value) => field.onChange(value ? Number(value) : undefined)}
+                        onValueChange={(value) => field.onChange(value === "0" ? undefined : Number(value))}
                         value={field.value?.toString()}
                       >
                         <FormControl>
@@ -312,7 +309,7 @@ export default function EnhancedAddModal({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="">No Project</SelectItem>
+                          <SelectItem value="0">No Project</SelectItem>
                           {projects?.map((project) => (
                             <SelectItem key={project.id} value={project.id.toString()}>
                               {project.name} {project.department && `(${project.department.name})`}

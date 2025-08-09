@@ -120,10 +120,7 @@ export default function Masters() {
   // Mutations
   const createProjectMutation = useMutation({
     mutationFn: async (project: { name: string; departmentId: number }) => {
-      await apiRequest('/api/projects', {
-        method: 'POST',
-        body: JSON.stringify(project)
-      });
+      await apiRequest('POST', '/api/projects', project);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
@@ -156,10 +153,7 @@ export default function Masters() {
 
   const createDepartmentMutation = useMutation({
     mutationFn: async (department: { name: string }) => {
-      await apiRequest('/api/departments', {
-        method: 'POST',
-        body: JSON.stringify(department)
-      });
+      await apiRequest('POST', '/api/departments', department);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/departments'] });
@@ -181,10 +175,7 @@ export default function Masters() {
 
   const createLeadNameMutation = useMutation({
     mutationFn: async (name: string) => {
-      await apiRequest('/api/lead-names', {
-        method: 'POST',
-        body: JSON.stringify({ name })
-      });
+      await apiRequest('POST', '/api/lead-names', { name });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/lead-names'] });
@@ -206,9 +197,7 @@ export default function Masters() {
 
   const deleteLeadNameMutation = useMutation({
     mutationFn: async (name: string) => {
-      await apiRequest(`/api/lead-names/${encodeURIComponent(name)}`, {
-        method: 'DELETE'
-      });
+      await apiRequest('DELETE', `/api/lead-names/${encodeURIComponent(name)}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/lead-names'] });
@@ -228,12 +217,9 @@ export default function Masters() {
 
   const updateProjectMutation = useMutation({
     mutationFn: async (project: Project) => {
-      await apiRequest(`/api/projects/${project.id}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          name: project.name,
-          departmentId: project.departmentId
-        })
+      await apiRequest('PUT', `/api/projects/${project.id}`, {
+        name: project.name,
+        departmentId: project.departmentId
       });
     },
     onSuccess: () => {
