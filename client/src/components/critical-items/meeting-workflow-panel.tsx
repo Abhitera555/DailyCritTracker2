@@ -251,7 +251,7 @@ export function MeetingWorkflowPanel({ selectedDate, selectedLead, onLeadChange 
           )}
         </div>
 
-        <div className="p-4 border-t border-slate-200 bg-slate-50">
+        <div className="p-4 border-t border-slate-200 bg-slate-50 space-y-2">
           <Button
             onClick={() => onLeadChange(null)}
             variant="outline"

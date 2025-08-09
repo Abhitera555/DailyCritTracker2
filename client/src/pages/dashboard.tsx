@@ -212,8 +212,30 @@ export default function Dashboard() {
       
       {/* Meeting Panel - Overlay */}
       {showMeetingPanel && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-          <div className="bg-white rounded-lg shadow-xl w-96 h-[80vh] overflow-hidden">
+        <div 
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center"
+          onClick={(e) => {
+            // Close when clicking on backdrop
+            if (e.target === e.currentTarget) {
+              setShowMeetingPanel(false);
+              setSelectedLead(null);
+            }
+          }}
+        >
+          <div className="bg-white rounded-lg shadow-xl w-96 h-[80vh] overflow-hidden relative">
+            {/* Close button X */}
+            <button
+              onClick={() => {
+                setShowMeetingPanel(false);
+                setSelectedLead(null);
+              }}
+              className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-800 transition-colors"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+            
             <MeetingWorkflowPanel 
               selectedDate={selectedDate}
               selectedLead={selectedLead}
@@ -224,7 +246,10 @@ export default function Dashboard() {
             />
             <div className="p-4 border-t border-slate-200">
               <Button
-                onClick={() => setShowMeetingPanel(false)}
+                onClick={() => {
+                  setShowMeetingPanel(false);
+                  setSelectedLead(null);
+                }}
                 variant="outline"
                 className="w-full"
               >
