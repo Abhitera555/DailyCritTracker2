@@ -238,6 +238,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(item);
     } catch (error) {
       console.error("Error creating critical item:", error);
+      if (error.issues) {
+        return res.status(400).json({ 
+          message: "Validation error", 
+          errors: error.issues.map((issue: any) => issue.message)
+        });
+      }
       res.status(400).json({ message: "Failed to create critical item" });
     }
   });

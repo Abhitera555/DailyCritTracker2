@@ -159,7 +159,7 @@ export const insertCriticalItemSchema = createInsertSchema(criticalItems).omit({
   updatedAt: true,
 }).extend({
   description: z.string()
-    .min(5, "Description must be at least 5 characters")
+    .min(1, "Description is required")
     .max(1000, "Description must not exceed 1000 characters")
     .transform(val => val.trim()),
   leadName: z.string()
