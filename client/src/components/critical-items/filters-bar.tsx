@@ -10,9 +10,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Download, Mail } from "lucide-react";
+import { Download, Mail, Filter, AlertCircle, Clock, CheckCircle, XCircle } from "lucide-react";
 import { CRITICALITY_LEVELS, STATUS_OPTIONS } from "@/types";
-import EmailModal from "./email-modal";
+// import EmailModal from "./email-modal";
 
 interface FiltersBarProps {
   defaultDate?: string;
@@ -62,10 +62,80 @@ export default function FiltersBar({ defaultDate, onFiltersChange }: FiltersBarP
     setFilters(prev => ({ ...prev, [key]: value }));
   };
 
+  const quickFilters = [
+    { 
+      label: "High Priority", 
+      icon: AlertCircle, 
+      action: () => handleFilterChange('criticality', 'high'),
+      active: filters.criticality === 'high',
+      color: "bg-red-100 text-red-700 border-red-200 hover:bg-red-200" 
+    },
+    { 
+      label: "Critical", 
+      icon: AlertCircle, 
+      action: () => handleFilterChange('criticality', 'critical'),
+      active: filters.criticality === 'critical',
+      color: "bg-red-100 text-red-700 border-red-200 hover:bg-red-200" 
+    },
+    { 
+      label: "Pending", 
+      icon: Clock, 
+      action: () => handleFilterChange('status', 'pending'),
+      active: filters.status === 'pending',
+      color: "bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-200" 
+    },
+    { 
+      label: "In Progress", 
+      icon: Clock, 
+      action: () => handleFilterChange('status', 'in_progress'),
+      active: filters.status === 'in_progress',
+      color: "bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-200" 
+    },
+    { 
+      label: "Completed", 
+      icon: CheckCircle, 
+      action: () => handleFilterChange('status', 'completed'),
+      active: filters.status === 'completed',
+      color: "bg-green-100 text-green-700 border-green-200 hover:bg-green-200" 
+    },
+  ];
+
   return (
     <>
       <Card className="border border-gray-200 mb-6">
         <CardContent className="p-4">
+          {/* Quick Filter Buttons */}
+          <div className="flex flex-wrap items-center gap-2 mb-4 pb-4 border-b border-gray-200">
+            <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
+              <Filter className="h-4 w-4" />
+              Quick Filters:
+            </div>
+            {quickFilters.map((filter) => {
+              const Icon = filter.icon;
+              return (
+                <Button
+                  key={filter.label}
+                  variant="outline"
+                  size="sm"
+                  onClick={filter.action}
+                  className={`h-8 text-xs ${filter.active ? filter.color : 'bg-white hover:bg-gray-50'}`}
+                >
+                  <Icon className="mr-1 h-3 w-3" />
+                  {filter.label}
+                </Button>
+              );
+            })}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setFilters(prev => ({ ...prev, criticality: "all", status: "all" }))}
+              className="h-8 text-xs bg-white hover:bg-gray-50"
+            >
+              <XCircle className="mr-1 h-3 w-3" />
+              Clear Filters
+            </Button>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-4">
               <Select
@@ -77,7 +147,7 @@ export default function FiltersBar({ defaultDate, onFiltersChange }: FiltersBarP
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Departments</SelectItem>
-                  {departments?.map((dept: any) => (
+                  {Array.isArray(departments) && departments.map((dept: any) => (
                     <SelectItem key={dept.id} value={dept.id.toString()}>
                       {dept.name}
                     </SelectItem>
@@ -94,7 +164,7 @@ export default function FiltersBar({ defaultDate, onFiltersChange }: FiltersBarP
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Projects</SelectItem>
-                  {projects?.map((project: any) => (
+                  {Array.isArray(projects) && projects.map((project: any) => (
                     <SelectItem key={project.id} value={project.id.toString()}>
                       {project.name}
                     </SelectItem>
@@ -162,10 +232,10 @@ export default function FiltersBar({ defaultDate, onFiltersChange }: FiltersBarP
         </CardContent>
       </Card>
 
-      <EmailModal
+      {/* <EmailModal
         isOpen={isEmailModalOpen}
         onClose={() => setIsEmailModalOpen(false)}
-      />
+      /> */}
     </>
   );
 }

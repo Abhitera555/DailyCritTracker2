@@ -22,7 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Edit, Eye, Trash2, Plus } from "lucide-react";
+import { Edit, Eye, Trash2, Plus, CheckCircle, Clock, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest } from "@/lib/queryClient";
@@ -204,11 +204,14 @@ export default function ItemsTable({ title, defaultFilters, showAddButton = fals
                     return (
                       <TableRow key={item.id} className="hover:bg-gray-50">
                         <TableCell className="px-6 py-4 whitespace-nowrap">
-                          <Badge 
-                            className={`${criticalityConfig.bgColor} ${criticalityConfig.color} border-0`}
-                          >
-                            {criticalityConfig.label}
-                          </Badge>
+                          <div className="flex items-center space-x-2">
+                            <div className={`w-3 h-3 rounded-full ${criticalityConfig.value === 'critical' ? 'bg-red-500' : criticalityConfig.value === 'high' ? 'bg-orange-500' : criticalityConfig.value === 'medium' ? 'bg-yellow-500' : 'bg-green-500'}`} />
+                            <Badge 
+                              className={`${criticalityConfig.bgColor} ${criticalityConfig.color} border px-3 py-1 text-xs font-medium rounded-full`}
+                            >
+                              {criticalityConfig.label}
+                            </Badge>
+                          </div>
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
@@ -235,11 +238,17 @@ export default function ItemsTable({ title, defaultFilters, showAddButton = fals
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap">
-                          <Badge 
-                            className={`${statusConfig.bgColor} ${statusConfig.color} border-0`}
-                          >
-                            {statusConfig.label}
-                          </Badge>
+                          <div className="flex items-center space-x-2">
+                            {statusConfig.value === 'completed' && <CheckCircle className="w-4 h-4 text-green-500" />}
+                            {statusConfig.value === 'in_progress' && <Clock className="w-4 h-4 text-blue-500" />}
+                            {statusConfig.value === 'pending' && <Clock className="w-4 h-4 text-orange-500" />}
+                            {statusConfig.value === 'blocked' && <XCircle className="w-4 h-4 text-red-500" />}
+                            <Badge 
+                              className={`${statusConfig.bgColor} ${statusConfig.color} border px-3 py-1 text-xs font-medium rounded-full`}
+                            >
+                              {statusConfig.label}
+                            </Badge>
+                          </div>
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           {formatDate(item.completionDate)}
