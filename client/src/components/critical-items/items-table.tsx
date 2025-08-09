@@ -1,0 +1,306 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Edit, Eye, Trash2, Plus } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import { apiRequest } from "@/lib/queryClient";
+import { CriticalItemWithProject } from "@shared/schema";
+import { CRITICALITY_LEVELS, STATUS_OPTIONS } from "@/types";
+import AddEditModal from "./add-edit-modal";
+
+interface ItemsTableProps {
+  title: string;
+  defaultFilters?: any;
+  showAddButton?: boolean;
+}
+
+export default function ItemsTable({ title, defaultFilters, showAddButton = false }: ItemsTableProps) {
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<CriticalItemWithProject | null>(null);
+  const [deletingItemId, setDeletingItemId] = useState<number | null>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: items, error } = useQuery({
+    queryKey: ['/api/critical-items', defaultFilters],
+    retry: false,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest('DELETE', `/api/critical-items/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/critical-items'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
+      toast({
+        title: "Success",
+        description: "Critical item deleted successfully",
+      });
+      setDeletingItemId(null);
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to delete critical item",
+        variant: "destructive",
+      });
+    },
+  });
+
+  useEffect(() => {
+    if (error && isUnauthorizedError(error)) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+      return;
+    }
+  }, [error, toast]);
+
+  const getCriticalityConfig = (level: string) => {
+    return CRITICALITY_LEVELS.find(c => c.value === level) || CRITICALITY_LEVELS[1];
+  };
+
+  const getStatusConfig = (status: string) => {
+    return STATUS_OPTIONS.find(s => s.value === status) || STATUS_OPTIONS[0];
+  };
+
+  const formatDate = (dateStr: string | null) => {
+    if (!dateStr) return "Not set";
+    return new Date(dateStr).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    });
+  };
+
+  const getLeadInitials = (name: string | null) => {
+    if (!name) return "?";
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  };
+
+  const handleDelete = (id: number) => {
+    setDeletingItemId(id);
+  };
+
+  const confirmDelete = () => {
+    if (deletingItemId) {
+      deleteMutation.mutate(deletingItemId);
+    }
+  };
+
+  return (
+    <>
+      <Card className="border border-gray-200 overflow-hidden">
+        <CardHeader className="px-6 py-4 border-b border-gray-200">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-lg font-semibold text-gray-800">{title}</CardTitle>
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-gray-500">
+                Showing {items?.length || 0} items
+              </span>
+              {showAddButton && (
+                <Button 
+                  onClick={() => setIsAddModalOpen(true)}
+                  size="sm"
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Item
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardHeader>
+        
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-gray-50">
+                  <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Priority
+                  </TableHead>
+                  <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Lead Name
+                  </TableHead>
+                  <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Critical Item
+                  </TableHead>
+                  <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Project
+                  </TableHead>
+                  <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Status
+                  </TableHead>
+                  <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Due Date
+                  </TableHead>
+                  <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Actions
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="bg-white divide-y divide-gray-200">
+                {items?.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="px-6 py-8 text-center text-gray-500">
+                      No critical items found for the selected criteria.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  items?.map((item: CriticalItemWithProject) => {
+                    const criticalityConfig = getCriticalityConfig(item.criticalityLevel);
+                    const statusConfig = getStatusConfig(item.status);
+                    
+                    return (
+                      <TableRow key={item.id} className="hover:bg-gray-50">
+                        <TableCell className="px-6 py-4 whitespace-nowrap">
+                          <Badge 
+                            className={`${criticalityConfig.bgColor} ${criticalityConfig.color} border-0`}
+                          >
+                            {criticalityConfig.label}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center">
+                            <Avatar className="h-8 w-8">
+                              <AvatarFallback className="text-xs">
+                                {getLeadInitials(item.leadName)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="ml-3">
+                              <div className="text-sm font-medium text-gray-900">
+                                {item.leadName || "Not assigned"}
+                              </div>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 max-w-xs">
+                          <div className="text-sm text-gray-900 truncate">
+                            {item.description}
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900">
+                            {item.project?.name || "No project"}
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 whitespace-nowrap">
+                          <Badge 
+                            className={`${statusConfig.bgColor} ${statusConfig.color} border-0`}
+                          >
+                            {statusConfig.label}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {formatDate(item.completionDate)}
+                        </TableCell>
+                        <TableCell className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                          <div className="flex space-x-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setEditingItem(item)}
+                              className="text-blue-600 hover:text-blue-800"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-gray-600 hover:text-gray-800"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDelete(item.id)}
+                              className="text-red-600 hover:text-red-800"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Add/Edit Modal */}
+      <AddEditModal
+        isOpen={isAddModalOpen || !!editingItem}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setEditingItem(null);
+        }}
+        item={editingItem}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deletingItemId} onOpenChange={() => setDeletingItemId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the critical item.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}

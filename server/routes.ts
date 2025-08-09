@@ -1,0 +1,264 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { insertCriticalItemSchema, insertDepartmentSchema, insertProjectSchema, insertEmailLogSchema } from "@shared/schema";
+import { z } from "zod";
+import nodemailer from "nodemailer";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Department routes
+  app.get('/api/departments', isAuthenticated, async (req, res) => {
+    try {
+      const departments = await storage.getDepartments();
+      res.json(departments);
+    } catch (error) {
+      console.error("Error fetching departments:", error);
+      res.status(500).json({ message: "Failed to fetch departments" });
+    }
+  });
+
+  app.post('/api/departments', isAuthenticated, async (req, res) => {
+    try {
+      const data = insertDepartmentSchema.parse(req.body);
+      const department = await storage.createDepartment(data);
+      res.json(department);
+    } catch (error) {
+      console.error("Error creating department:", error);
+      res.status(400).json({ message: "Failed to create department" });
+    }
+  });
+
+  // Project routes
+  app.get('/api/projects', isAuthenticated, async (req, res) => {
+    try {
+      const { departmentId } = req.query;
+      const projects = departmentId 
+        ? await storage.getProjectsByDepartment(Number(departmentId))
+        : await storage.getProjects();
+      res.json(projects);
+    } catch (error) {
+      console.error("Error fetching projects:", error);
+      res.status(500).json({ message: "Failed to fetch projects" });
+    }
+  });
+
+  app.post('/api/projects', isAuthenticated, async (req, res) => {
+    try {
+      const data = insertProjectSchema.parse(req.body);
+      const project = await storage.createProject(data);
+      res.json(project);
+    } catch (error) {
+      console.error("Error creating project:", error);
+      res.status(400).json({ message: "Failed to create project" });
+    }
+  });
+
+  // Critical Items routes
+  app.get('/api/critical-items', isAuthenticated, async (req, res) => {
+    try {
+      const filters = {
+        date: req.query.date as string,
+        departmentId: req.query.departmentId ? Number(req.query.departmentId) : undefined,
+        projectId: req.query.projectId ? Number(req.query.projectId) : undefined,
+        criticalityLevel: req.query.criticalityLevel as string,
+        leadName: req.query.leadName as string,
+        status: req.query.status as string,
+        search: req.query.search as string,
+      };
+
+      // Remove undefined values
+      Object.keys(filters).forEach(key => {
+        if (filters[key as keyof typeof filters] === undefined) {
+          delete filters[key as keyof typeof filters];
+        }
+      });
+
+      const items = await storage.getCriticalItems(filters);
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching critical items:", error);
+      res.status(500).json({ message: "Failed to fetch critical items" });
+    }
+  });
+
+  app.get('/api/critical-items/:id', isAuthenticated, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const item = await storage.getCriticalItemById(id);
+      if (!item) {
+        return res.status(404).json({ message: "Critical item not found" });
+      }
+      res.json(item);
+    } catch (error) {
+      console.error("Error fetching critical item:", error);
+      res.status(500).json({ message: "Failed to fetch critical item" });
+    }
+  });
+
+  app.post('/api/critical-items', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const data = insertCriticalItemSchema.parse({
+        ...req.body,
+        createdBy: userId,
+      });
+      const item = await storage.createCriticalItem(data);
+      res.json(item);
+    } catch (error) {
+      console.error("Error creating critical item:", error);
+      res.status(400).json({ message: "Failed to create critical item" });
+    }
+  });
+
+  app.put('/api/critical-items/:id', isAuthenticated, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const data = insertCriticalItemSchema.partial().parse(req.body);
+      const item = await storage.updateCriticalItem(id, data);
+      res.json(item);
+    } catch (error) {
+      console.error("Error updating critical item:", error);
+      res.status(400).json({ message: "Failed to update critical item" });
+    }
+  });
+
+  app.delete('/api/critical-items/:id', isAuthenticated, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      await storage.deleteCriticalItem(id);
+      res.json({ message: "Critical item deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting critical item:", error);
+      res.status(500).json({ message: "Failed to delete critical item" });
+    }
+  });
+
+  // Carry forward pending items
+  app.post('/api/critical-items/carry-forward', isAuthenticated, async (req, res) => {
+    try {
+      const { fromDate, toDate } = z.object({
+        fromDate: z.string(),
+        toDate: z.string(),
+      }).parse(req.body);
+
+      await storage.carryForwardPendingItems(fromDate, toDate);
+      res.json({ message: "Pending items carried forward successfully" });
+    } catch (error) {
+      console.error("Error carrying forward items:", error);
+      res.status(400).json({ message: "Failed to carry forward items" });
+    }
+  });
+
+  // Statistics
+  app.get('/api/stats', isAuthenticated, async (req, res) => {
+    try {
+      const date = req.query.date as string;
+      const stats = await storage.getCriticalItemsStats(date);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching stats:", error);
+      res.status(500).json({ message: "Failed to fetch statistics" });
+    }
+  });
+
+  // Email functionality
+  app.post('/api/email/send', isAuthenticated, async (req: any, res) => {
+    try {
+      const { recipients, subject, message, itemIds } = z.object({
+        recipients: z.string(),
+        subject: z.string(),
+        message: z.string().optional(),
+        itemIds: z.array(z.number()).optional(),
+      }).parse(req.body);
+
+      const userId = req.user.claims.sub;
+
+      // Get critical items if specified
+      let itemsContent = '';
+      if (itemIds && itemIds.length > 0) {
+        const items = await Promise.all(
+          itemIds.map(id => storage.getCriticalItemById(id))
+        );
+        
+        itemsContent = '\n\nCritical Items:\n\n';
+        items.forEach((item, index) => {
+          if (item) {
+            itemsContent += `${index + 1}. ${item.description}\n`;
+            itemsContent += `   Lead: ${item.leadName}\n`;
+            itemsContent += `   Priority: ${item.criticalityLevel.toUpperCase()}\n`;
+            itemsContent += `   Status: ${item.status}\n`;
+            if (item.project) {
+              itemsContent += `   Project: ${item.project.name}\n`;
+            }
+            itemsContent += '\n';
+          }
+        });
+      }
+
+      const emailBody = `${message || ''}${itemsContent}`;
+
+      // Create transporter for email sending
+      const transporter = nodemailer.createTransporter({
+        host: process.env.SMTP_HOST || 'smtp.gmail.com',
+        port: Number(process.env.SMTP_PORT) || 587,
+        secure: false,
+        auth: {
+          user: process.env.SMTP_USER || process.env.EMAIL_USER,
+          pass: process.env.SMTP_PASS || process.env.EMAIL_PASS,
+        },
+      });
+
+      // Send email
+      await transporter.sendMail({
+        from: process.env.SMTP_USER || process.env.EMAIL_USER,
+        to: recipients,
+        subject,
+        text: emailBody,
+      });
+
+      // Log email
+      await storage.createEmailLog({
+        recipients,
+        subject,
+        body: emailBody,
+        sentBy: userId,
+      });
+
+      res.json({ message: "Email sent successfully" });
+    } catch (error) {
+      console.error("Error sending email:", error);
+      res.status(500).json({ message: "Failed to send email" });
+    }
+  });
+
+  // Email logs
+  app.get('/api/email/logs', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const logs = await storage.getEmailLogs(userId);
+      res.json(logs);
+    } catch (error) {
+      console.error("Error fetching email logs:", error);
+      res.status(500).json({ message: "Failed to fetch email logs" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
