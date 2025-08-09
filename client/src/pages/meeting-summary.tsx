@@ -8,7 +8,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format } from "date-fns";
-import { FileDown, Mail, Calendar, Users, CheckCircle, Clock, AlertTriangle } from "lucide-react";
+import { FileDown, Mail, Calendar, Users, CheckCircle, Clock, AlertTriangle, ArrowLeft } from "lucide-react";
+import { Link } from "wouter";
 
 interface CriticalItem {
   id: number;
@@ -168,6 +169,20 @@ export default function MeetingSummary() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
       <div className="container mx-auto px-4 py-6">
         <div className="mb-6">
+          {/* Back Button */}
+          <div className="mb-4">
+            <Link href="/">
+              <Button 
+                variant="outline" 
+                size="lg"
+                className="bg-white hover:bg-gray-50 border-2 border-blue-300 text-blue-700 font-semibold px-6 py-3 rounded-full shadow-lg hover:shadow-xl transition-all duration-200"
+              >
+                <ArrowLeft className="mr-3 h-5 w-5" />
+                Back to Dashboard
+              </Button>
+            </Link>
+          </div>
+          
           <div className="flex items-center justify-between mb-4">
             <div>
               <h1 className="text-3xl font-bold text-slate-800 flex items-center">
