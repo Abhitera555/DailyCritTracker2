@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Search, Plus, User, LogOut } from "lucide-react";
-import AddEditModal from "@/components/critical-items/add-edit-modal";
+import EnhancedAddModal from "@/components/critical-items/enhanced-add-modal";
 
 interface HeaderProps {
   onAddItemClick?: () => void;

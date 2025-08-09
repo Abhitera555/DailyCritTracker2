@@ -4,12 +4,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import Sidebar from "@/components/layout/sidebar";
-import Header from "@/components/layout/header";
+import Header from "@/components/layout/header-simple";
 import NotificationBar from "@/components/layout/notification-bar";
 import StatsCards from "@/components/critical-items/stats-cards";
 import FiltersBar from "@/components/critical-items/filters-bar";
 import ItemsTable from "@/components/critical-items/items-table";
-import ImprovedAddEditModal from "@/components/critical-items/improved-add-edit-modal";
+import EnhancedAddModal from "@/components/critical-items/enhanced-add-modal";
 
 export default function Dashboard() {
   const { toast } = useToast();
@@ -110,8 +110,8 @@ export default function Dashboard() {
         </div>
       </div>
       
-      {/* Improved Add/Edit Modal */}
-      <ImprovedAddEditModal 
+      {/* Enhanced Add Modal */}
+      <EnhancedAddModal 
         isOpen={isAddModalOpen} 
         onClose={() => setIsAddModalOpen(false)} 
         selectedDate={today}

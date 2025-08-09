@@ -161,6 +161,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get items for specific lead and date
+  app.get('/api/critical-items/lead/:leadName/date/:date', isAuthenticated, async (req, res) => {
+    try {
+      const { leadName, date } = req.params;
+      const items = await storage.getCriticalItems({ 
+        leadName: decodeURIComponent(leadName), 
+        date 
+      });
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching items for lead:", error);
+      res.status(500).json({ message: "Failed to fetch items for lead" });
+    }
+  });
+
   app.delete('/api/critical-items/:id', isAuthenticated, async (req, res) => {
     try {
       const id = Number(req.params.id);

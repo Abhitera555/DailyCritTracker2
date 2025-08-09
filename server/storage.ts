@@ -242,13 +242,24 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getLeadNames(): Promise<string[]> {
+    // Predefined master lead names
+    const masterLeadNames = [
+      "Abhishek", "Divya", "Raj", "Vishal", "Jags", 
+      "Vinod", "Naresh P", "Sanjay", "Swamy"
+    ];
+    
+    // Get additional lead names from critical items
     const results = await db
       .selectDistinct({ leadName: criticalItems.leadName })
       .from(criticalItems)
       .where(isNotNull(criticalItems.leadName))
       .orderBy(asc(criticalItems.leadName));
     
-    return results.map(r => r.leadName).filter(Boolean) as string[];
+    const uniqueNamesFromItems = results.map(r => r.leadName).filter(Boolean) as string[];
+    
+    // Combine and deduplicate
+    const allNames = [...new Set([...masterLeadNames, ...uniqueNamesFromItems])];
+    return allNames.sort();
   }
 
   async getUsedLeadNamesForDate(date: string): Promise<string[]> {
