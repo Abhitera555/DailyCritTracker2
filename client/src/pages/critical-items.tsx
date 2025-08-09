@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import Sidebar from "@/components/layout/sidebar";
-import Header from "@/components/layout/header";
+import Header from "@/components/layout/header-fixed";
 import FiltersBar from "@/components/critical-items/filters-bar";
 import ItemsTable from "@/components/critical-items/items-table";
 

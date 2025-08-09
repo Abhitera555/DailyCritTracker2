@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import Sidebar from "@/components/layout/sidebar";
-import Header from "@/components/layout/header-simple";
+import Header from "@/components/layout/header-fixed";
 import NotificationBar from "@/components/layout/notification-bar";
 import StatsCards from "@/components/critical-items/stats-cards";
 import FiltersBar from "@/components/critical-items/filters-bar";

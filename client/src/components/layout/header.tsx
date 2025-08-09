@@ -114,11 +114,6 @@ export default function Header({ onAddItemClick }: HeaderProps = {}) {
         </div>
       </header>
 
-      {/* Add/Edit Modal */}
-      <AddEditModal 
-        isOpen={isAddModalOpen} 
-        onClose={() => setIsAddModalOpen(false)} 
-      />
-    </>
+    </div>
   );
 }
