@@ -1,0 +1,564 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import { apiRequest } from "@/lib/queryClient";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { 
+  Plus, 
+  Edit, 
+  Trash2, 
+  Building2, 
+  User, 
+  Users, 
+  Calendar,
+  Search,
+  Settings
+} from "lucide-react";
+
+interface Project {
+  id: number;
+  name: string;
+  departmentId: number;
+  department?: {
+    id: number;
+    name: string;
+  };
+  createdAt: string;
+}
+
+interface Department {
+  id: number;
+  name: string;
+  createdAt: string;
+}
+
+interface LeadName {
+  name: string;
+  count: number;
+  lastUsed: string;
+}
+
+export default function Masters() {
+  const { toast } = useToast();
+  const { isAuthenticated, isLoading } = useAuth();
+  const queryClient = useQueryClient();
+  
+  const [activeTab, setActiveTab] = useState('projects');
+  const [isAddProjectOpen, setIsAddProjectOpen] = useState(false);
+  const [isAddDepartmentOpen, setIsAddDepartmentOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [editingDepartment, setEditingDepartment] = useState<Department | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  
+  const [newProject, setNewProject] = useState({ name: "", departmentId: 0 });
+  const [newDepartment, setNewDepartment] = useState({ name: "" });
+
+  // Fetch data
+  const { data: projects } = useQuery<Project[]>({
+    queryKey: ['/api/projects'],
+    retry: false,
+  });
+
+  const { data: departments } = useQuery<Department[]>({
+    queryKey: ['/api/departments'],
+    retry: false,
+  });
+
+  const { data: leadNames } = useQuery<string[]>({
+    queryKey: ['/api/lead-names'],
+    retry: false,
+  });
+
+  // Handle unauthorized errors
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+      return;
+    }
+  }, [isAuthenticated, isLoading, toast]);
+
+  // Mutations for projects
+  const createProjectMutation = useMutation({
+    mutationFn: async (data: { name: string; departmentId: number }) => {
+      return await apiRequest('/api/projects', { method: 'POST', body: data });
+    },
+    onSuccess: () => {
+      toast({ title: "Success", description: "Project created successfully" });
+      queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+      setIsAddProjectOpen(false);
+      setNewProject({ name: "", departmentId: 0 });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create project",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateProjectMutation = useMutation({
+    mutationFn: async (data: { id: number; name: string; departmentId: number }) => {
+      return await apiRequest(`/api/projects/${data.id}`, { 
+        method: 'PUT', 
+        body: { name: data.name, departmentId: data.departmentId } 
+      });
+    },
+    onSuccess: () => {
+      toast({ title: "Success", description: "Project updated successfully" });
+      queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+      setEditingProject(null);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update project",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Mutations for departments
+  const createDepartmentMutation = useMutation({
+    mutationFn: async (data: { name: string }) => {
+      return await apiRequest('/api/departments', { method: 'POST', body: data });
+    },
+    onSuccess: () => {
+      toast({ title: "Success", description: "Department created successfully" });
+      queryClient.invalidateQueries({ queryKey: ['/api/departments'] });
+      setIsAddDepartmentOpen(false);
+      setNewDepartment({ name: "" });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create department",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Filter data based on search
+  const filteredProjects = projects?.filter(project =>
+    project.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    project.department?.name.toLowerCase().includes(searchQuery.toLowerCase())
+  ) || [];
+
+  const filteredDepartments = departments?.filter(dept =>
+    dept.name.toLowerCase().includes(searchQuery.toLowerCase())
+  ) || [];
+
+  const filteredLeadNames = leadNames?.filter(name =>
+    name.toLowerCase().includes(searchQuery.toLowerCase())
+  ) || [];
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+      <div className="container mx-auto px-4 py-8">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+                Master Data Management
+              </h1>
+              <p className="text-slate-600 mt-2">Manage projects, departments, and lead names</p>
+            </div>
+            <div className="flex items-center space-x-4">
+              {/* Search */}
+              <div className="relative">
+                <Input
+                  type="text"
+                  placeholder="Search master data..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-80 pl-10 pr-4 border-slate-200 bg-white/60 focus:bg-white focus:border-purple-300"
+                />
+                <Search className="absolute left-3 top-2.5 h-5 w-5 text-slate-400" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="mb-6">
+          <div className="flex space-x-1 bg-white/60 p-1 rounded-xl border border-slate-200">
+            {[
+              { id: 'projects', label: 'Projects', icon: Building2 },
+              { id: 'departments', label: 'Departments', icon: Users },
+              { id: 'leads', label: 'Lead Names', icon: User },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center px-4 py-2 rounded-lg transition-all duration-200 ${
+                  activeTab === tab.id
+                    ? 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white shadow-md'
+                    : 'text-slate-600 hover:bg-white/80'
+                }`}
+              >
+                <tab.icon className="mr-2 h-4 w-4" />
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Content */}
+        {activeTab === 'projects' && (
+          <Card className="border-0 shadow-lg bg-white/60 backdrop-blur-sm rounded-2xl">
+            <CardHeader className="border-b border-slate-200/60">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-xl font-bold text-slate-800 flex items-center">
+                  <Building2 className="mr-2 h-5 w-5 text-purple-600" />
+                  Projects Management
+                </CardTitle>
+                <Button
+                  onClick={() => setIsAddProjectOpen(true)}
+                  className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Project
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Project Name</TableHead>
+                      <TableHead>Department</TableHead>
+                      <TableHead>Created Date</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredProjects.map((project) => (
+                      <TableRow key={project.id}>
+                        <TableCell className="font-medium">{project.name}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="bg-blue-50 text-blue-700">
+                            {project.department?.name || 'No Department'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          {new Date(project.createdAt).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingProject(project)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {filteredProjects.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={4} className="text-center py-8 text-slate-500">
+                          No projects found
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {activeTab === 'departments' && (
+          <Card className="border-0 shadow-lg bg-white/60 backdrop-blur-sm rounded-2xl">
+            <CardHeader className="border-b border-slate-200/60">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-xl font-bold text-slate-800 flex items-center">
+                  <Users className="mr-2 h-5 w-5 text-purple-600" />
+                  Departments Management
+                </CardTitle>
+                <Button
+                  onClick={() => setIsAddDepartmentOpen(true)}
+                  className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Department
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Department Name</TableHead>
+                      <TableHead>Projects Count</TableHead>
+                      <TableHead>Created Date</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredDepartments.map((department) => (
+                      <TableRow key={department.id}>
+                        <TableCell className="font-medium">{department.name}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="bg-green-50 text-green-700">
+                            {projects?.filter(p => p.departmentId === department.id).length || 0} projects
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          {new Date(department.createdAt).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingDepartment(department)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {filteredDepartments.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={4} className="text-center py-8 text-slate-500">
+                          No departments found
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {activeTab === 'leads' && (
+          <Card className="border-0 shadow-lg bg-white/60 backdrop-blur-sm rounded-2xl">
+            <CardHeader className="border-b border-slate-200/60">
+              <CardTitle className="text-xl font-bold text-slate-800 flex items-center">
+                <User className="mr-2 h-5 w-5 text-purple-600" />
+                Lead Names Management
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredLeadNames.map((name) => (
+                  <div
+                    key={name}
+                    className="bg-gradient-to-r from-slate-50 to-white p-4 rounded-xl border border-slate-200 hover:shadow-md transition-all duration-200"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center">
+                        <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-indigo-600 rounded-full flex items-center justify-center text-white text-sm font-medium">
+                          {name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                        </div>
+                        <div className="ml-3">
+                          <p className="font-medium text-slate-800">{name}</p>
+                          <p className="text-sm text-slate-500">Lead Name</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                {filteredLeadNames.length === 0 && (
+                  <div className="col-span-full text-center py-8 text-slate-500">
+                    No lead names found
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Add Project Modal */}
+      <Dialog open={isAddProjectOpen} onOpenChange={setIsAddProjectOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Project</DialogTitle>
+            <DialogDescription>Create a new project for your organization.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Project Name</label>
+              <Input
+                value={newProject.name}
+                onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
+                placeholder="Enter project name"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Department</label>
+              <Select
+                value={newProject.departmentId.toString()}
+                onValueChange={(value) => setNewProject({ ...newProject, departmentId: Number(value) })}
+              >
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select department" />
+                </SelectTrigger>
+                <SelectContent>
+                  {departments?.map((dept) => (
+                    <SelectItem key={dept.id} value={dept.id.toString()}>
+                      {dept.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex justify-end space-x-2 pt-4">
+              <Button variant="outline" onClick={() => setIsAddProjectOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={() => createProjectMutation.mutate(newProject)}
+                disabled={!newProject.name || !newProject.departmentId || createProjectMutation.isPending}
+              >
+                {createProjectMutation.isPending ? "Creating..." : "Create Project"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Department Modal */}
+      <Dialog open={isAddDepartmentOpen} onOpenChange={setIsAddDepartmentOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Department</DialogTitle>
+            <DialogDescription>Create a new department for your organization.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Department Name</label>
+              <Input
+                value={newDepartment.name}
+                onChange={(e) => setNewDepartment({ ...newDepartment, name: e.target.value })}
+                placeholder="Enter department name"
+                className="mt-1"
+              />
+            </div>
+            <div className="flex justify-end space-x-2 pt-4">
+              <Button variant="outline" onClick={() => setIsAddDepartmentOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={() => createDepartmentMutation.mutate(newDepartment)}
+                disabled={!newDepartment.name || createDepartmentMutation.isPending}
+              >
+                {createDepartmentMutation.isPending ? "Creating..." : "Create Department"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Project Modal */}
+      {editingProject && (
+        <Dialog open={!!editingProject} onOpenChange={() => setEditingProject(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit Project</DialogTitle>
+              <DialogDescription>Update the project details.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <label className="text-sm font-medium">Project Name</label>
+                <Input
+                  value={editingProject.name}
+                  onChange={(e) => setEditingProject({ ...editingProject, name: e.target.value })}
+                  placeholder="Enter project name"
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Department</label>
+                <Select
+                  value={editingProject.departmentId.toString()}
+                  onValueChange={(value) => setEditingProject({ ...editingProject, departmentId: Number(value) })}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Select department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {departments?.map((dept) => (
+                      <SelectItem key={dept.id} value={dept.id.toString()}>
+                        {dept.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button variant="outline" onClick={() => setEditingProject(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => updateProjectMutation.mutate(editingProject)}
+                  disabled={updateProjectMutation.isPending}
+                >
+                  {updateProjectMutation.isPending ? "Updating..." : "Update Project"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}

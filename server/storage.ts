@@ -53,6 +53,10 @@ export interface IStorage {
   getLeadNames(): Promise<string[]>;
   getUsedLeadNamesForDate(date: string): Promise<string[]>;
   
+  // Update methods
+  updateProject(id: number, project: Partial<InsertProject>): Promise<Project>;
+  updateDepartment(id: number, department: Partial<InsertDepartment>): Promise<Department>;
+  
   // Email operations
   createEmailLog(emailLog: InsertEmailLog): Promise<EmailLog>;
   getEmailLogs(userId?: string): Promise<EmailLog[]>;
@@ -114,6 +118,24 @@ export class DatabaseStorage implements IStorage {
   async createProject(project: InsertProject): Promise<Project> {
     const [created] = await db.insert(projects).values(project).returning();
     return created;
+  }
+
+  async updateProject(id: number, project: Partial<InsertProject>): Promise<Project> {
+    const [updated] = await db
+      .update(projects)
+      .set({ ...project, updatedAt: new Date() })
+      .where(eq(projects.id, id))
+      .returning();
+    return updated;
+  }
+
+  async updateDepartment(id: number, department: Partial<InsertDepartment>): Promise<Department> {
+    const [updated] = await db
+      .update(departments)
+      .set({ ...department, updatedAt: new Date() })
+      .where(eq(departments.id, id))
+      .returning();
+    return updated;
   }
 
   // Critical Items operations

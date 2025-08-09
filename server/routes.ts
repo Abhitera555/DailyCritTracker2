@@ -282,6 +282,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Master data API endpoints
+  app.post('/api/projects', isAuthenticated, async (req, res) => {
+    try {
+      const { name, departmentId } = req.body;
+      if (!name || !departmentId) {
+        return res.status(400).json({ message: "Name and department ID are required" });
+      }
+      const project = await storage.createProject({ name, departmentId });
+      res.json(project);
+    } catch (error) {
+      console.error("Error creating project:", error);
+      res.status(500).json({ message: "Failed to create project" });
+    }
+  });
+
+  app.put('/api/projects/:id', isAuthenticated, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const { name, departmentId } = req.body;
+      if (!name || !departmentId) {
+        return res.status(400).json({ message: "Name and department ID are required" });
+      }
+      const project = await storage.updateProject(id, { name, departmentId });
+      res.json(project);
+    } catch (error) {
+      console.error("Error updating project:", error);
+      res.status(500).json({ message: "Failed to update project" });
+    }
+  });
+
+  app.post('/api/departments', isAuthenticated, async (req, res) => {
+    try {
+      const { name } = req.body;
+      if (!name) {
+        return res.status(400).json({ message: "Department name is required" });
+      }
+      const department = await storage.createDepartment({ name });
+      res.json(department);
+    } catch (error) {
+      console.error("Error creating department:", error);
+      res.status(500).json({ message: "Failed to create department" });
+    }
+  });
+
+  app.put('/api/departments/:id', isAuthenticated, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const { name } = req.body;
+      if (!name) {
+        return res.status(400).json({ message: "Department name is required" });
+      }
+      const department = await storage.updateDepartment(id, { name });
+      res.json(department);
+    } catch (error) {
+      console.error("Error updating department:", error);
+      res.status(500).json({ message: "Failed to update department" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

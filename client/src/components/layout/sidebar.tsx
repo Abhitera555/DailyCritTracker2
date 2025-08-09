@@ -5,7 +5,8 @@ import {
   List, 
   History, 
   BarChart3,
-  Filter
+  Filter,
+  Settings
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -16,7 +17,7 @@ export default function Sidebar() {
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
     { name: "All Items", href: "/items", icon: List },
     { name: "History", href: "/history", icon: History },
-    { name: "Reports", href: "/reports", icon: BarChart3 },
+    { name: "Masters", href: "/masters", icon: Settings },
   ];
 
   return (
