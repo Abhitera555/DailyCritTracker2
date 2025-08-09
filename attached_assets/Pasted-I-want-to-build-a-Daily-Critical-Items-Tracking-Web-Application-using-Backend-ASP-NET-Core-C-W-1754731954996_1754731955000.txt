@@ -1,0 +1,138 @@
+I want to build a Daily Critical Items Tracking Web Application using:
+
+Backend: ASP.NET Core (C#) Web API
+
+Frontend: Angular 17
+
+Database: Microsoft SQL Server
+
+Use Case / Workflow
+
+Every day, management holds a lunch meeting to discuss critical items from different departments and projects.
+
+We maintain an Excel-style table with columns:
+
+Lead Name
+
+Critical Item
+
+Project Name
+
+What is Done
+
+What is Still Pending
+
+Start Date
+
+Completion Date
+
+Resource Requirement
+
+Criticality Level (High, Medium, Low)
+
+The application should replicate this table, allow daily updates, and store records date-wise.
+
+Items discussed today should automatically carry forward to the next day’s meeting if still pending.
+
+The app should have a Notification Bar to display today’s critical items and their criticality level.
+
+Critical items can be emailed to selected employees directly from the app.
+
+Users should be able to filter by department, project, lead, and criticality.
+
+Core Features
+
+Login for Department Heads, Project Leads, and Management
+
+CRUD (Create, Read, Update, Delete) operations for daily critical items
+
+Date-wise history view
+
+Auto carry-forward pending items to the next day
+
+Notification bar for high-priority items
+
+Email notifications (SMTP configuration)
+
+Search and filter options
+
+Responsive design for desktop, tablet, and mobile
+
+Backend Requirements (ASP.NET Core)
+
+Create RESTful APIs for all operations
+
+Use Entity Framework Core for SQL Server
+
+Implement authentication (JWT token)
+
+Include email sending API endpoint
+
+Auto-carry-forward logic for pending items
+
+Frontend Requirements (Angular)
+
+Login page, Dashboard, Critical Items Page, Notification Bar
+
+Forms for adding/updating critical items
+
+Table view with sorting, filtering, and pagination
+
+Color-coded criticality (Red for High, Orange for Medium, Green for Low)
+
+Integration with backend APIs
+
+Database Schema (SQL Server)
+
+sql
+Copy
+Edit
+CREATE TABLE Departments (
+    DepartmentId INT PRIMARY KEY IDENTITY(1,1),
+    DepartmentName NVARCHAR(100) NOT NULL
+);
+
+CREATE TABLE Projects (
+    ProjectId INT PRIMARY KEY IDENTITY(1,1),
+    ProjectName NVARCHAR(200) NOT NULL,
+    DepartmentId INT FOREIGN KEY REFERENCES Departments(DepartmentId)
+);
+
+CREATE TABLE Employees (
+    EmployeeId INT PRIMARY KEY IDENTITY(1,1),
+    EmployeeName NVARCHAR(150) NOT NULL,
+    Email NVARCHAR(200) NOT NULL,
+    DepartmentId INT FOREIGN KEY REFERENCES Departments(DepartmentId)
+);
+
+CREATE TABLE CriticalItems (
+    ItemId INT PRIMARY KEY IDENTITY(1,1),
+    LeadName NVARCHAR(150),
+    CriticalItem NVARCHAR(MAX),
+    ProjectId INT FOREIGN KEY REFERENCES Projects(ProjectId),
+    WhatIsDone NVARCHAR(MAX),
+    WhatIsPending NVARCHAR(MAX),
+    StartDate DATE,
+    CompletionDate DATE,
+    ResourceRequirement NVARCHAR(MAX),
+    CriticalityLevel NVARCHAR(20) CHECK (CriticalityLevel IN ('High','Medium','Low')),
+    MeetingDate DATE NOT NULL,
+    Status NVARCHAR(20) DEFAULT 'Pending'
+);
+Additional Notes
+
+Show only today’s critical items on the dashboard, with option to view past days.
+
+Pending items should appear in the next day’s dashboard automatically until marked as completed.
+
+Use Angular Material for UI components.
+
+Provide commented code for clarity.
+
+Deliverables
+
+Full backend in ASP.NET Core
+
+Full frontend in Angular
+
+SQL Server schema and seed data script
