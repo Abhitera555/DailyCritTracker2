@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, User, Save, ArrowLeft, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
+import { Plus, User, Save, ArrowLeft, CheckCircle, Clock, AlertTriangle, Edit2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,6 +36,7 @@ export function MeetingWorkflowPanel({ selectedDate, selectedLead, onLeadChange 
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isAddingItem, setIsAddingItem] = useState(false);
+  const [editingItem, setEditingItem] = useState<any>(null);
   const [formData, setFormData] = useState({
     description: '',
     projectId: null as number | null,
@@ -63,6 +64,9 @@ export function MeetingWorkflowPanel({ selectedDate, selectedLead, onLeadChange 
 
   const createMutation = useMutation({
     mutationFn: async (data: z.infer<typeof formSchema>) => {
+      if (editingItem) {
+        return apiRequest('PUT', `/api/critical-items/${editingItem.id}`, data);
+      }
       return apiRequest('POST', '/api/critical-items', data);
     },
     onSuccess: () => {
@@ -71,11 +75,12 @@ export function MeetingWorkflowPanel({ selectedDate, selectedLead, onLeadChange 
       queryClient.invalidateQueries({ queryKey: ['/api/critical-items/lead', selectedLead, 'date', selectedDate] });
       toast({
         title: "Success",
-        description: "Critical item added successfully",
+        description: editingItem ? "Critical item updated successfully" : "Critical item added successfully",
       });
       // Reset form and return to lead selection
       resetForm();
       setIsAddingItem(false);
+      setEditingItem(null);
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {
@@ -109,6 +114,34 @@ export function MeetingWorkflowPanel({ selectedDate, selectedLead, onLeadChange 
       criticalityLevel: 'medium',
       status: 'pending',
     });
+  };
+
+  const startEditing = (item: any) => {
+    setEditingItem(item);
+    setFormData({
+      description: item.description || '',
+      projectId: item.projectId || null,
+      whatIsDone: item.whatIsDone || '',
+      whatIsPending: item.whatIsPending || '',
+      startDate: item.startDate || '',
+      completionDate: item.completionDate || '',
+      resourceRequirement: item.resourceRequirement || '',
+      criticalityLevel: item.criticalityLevel || 'medium',
+      status: item.status || 'pending',
+    });
+    setIsAddingItem(true);
+  };
+
+  const cancelEdit = () => {
+    setEditingItem(null);
+    setIsAddingItem(false);
+    resetForm();
+  };
+
+  // Check if editing is allowed (only for current date)
+  const canEdit = (item: any) => {
+    const today = new Date().toISOString().split('T')[0];
+    return item.meetingDate === today || item.meetingDate === selectedDate;
   };
 
   const handleSave = () => {
@@ -236,9 +269,21 @@ export function MeetingWorkflowPanel({ selectedDate, selectedLead, onLeadChange 
                           {item.status.replace('_', ' ')}
                         </Badge>
                       </div>
-                      <Badge variant="outline" className={getCriticalityColor(item.criticalityLevel)}>
-                        {item.criticalityLevel}
-                      </Badge>
+                      <div className="flex items-center space-x-2">
+                        <Badge variant="outline" className={getCriticalityColor(item.criticalityLevel)}>
+                          {item.criticalityLevel}
+                        </Badge>
+                        {canEdit(item) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => startEditing(item)}
+                            className="h-6 w-6 p-0"
+                          >
+                            <Edit2 className="h-3 w-3" />
+                          </Button>
+                        )}
+                      </div>
                     </div>
                     
                     <p className="font-medium text-slate-800 mb-2">{item.description}</p>
@@ -296,11 +341,13 @@ export function MeetingWorkflowPanel({ selectedDate, selectedLead, onLeadChange 
       <div className="p-6 border-b border-slate-200 bg-gradient-to-r from-purple-50 to-indigo-50">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-slate-800 mb-1">Add Item for {selectedLead}</h2>
+            <h2 className="text-xl font-bold text-slate-800 mb-1">
+              {editingItem ? 'Edit Item' : 'Add Item'} for {selectedLead}
+            </h2>
             <p className="text-sm text-slate-600">{new Date(selectedDate).toLocaleDateString()}</p>
           </div>
           <Button
-            onClick={() => setIsAddingItem(false)}
+            onClick={() => editingItem ? cancelEdit() : setIsAddingItem(false)}
             variant="outline"
             size="sm"
           >
@@ -442,7 +489,10 @@ export function MeetingWorkflowPanel({ selectedDate, selectedLead, onLeadChange 
           className="w-full bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700"
         >
           <Save className="mr-2 h-4 w-4" />
-          {createMutation.isPending ? "Saving..." : "Save Critical Item"}
+          {createMutation.isPending 
+            ? (editingItem ? 'Updating...' : 'Saving...') 
+            : (editingItem ? 'Update Item' : 'Save Critical Item')
+          }
         </Button>
       </div>
     </div>
