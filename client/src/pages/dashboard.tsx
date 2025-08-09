@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { Calendar, Users, User, Plus } from 'lucide-react';
+import { Calendar, Users, User, Plus, Send, Target, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -12,9 +12,9 @@ import Sidebar from "@/components/layout/sidebar";
 import Header from "@/components/layout/header-fixed";
 import NotificationBar from "@/components/layout/notification-bar";
 import StatsCards from "@/components/critical-items/stats-cards";
-import FiltersBar from "@/components/critical-items/filters-bar";
 import ItemsTable from "@/components/critical-items/items-table";
 import { MeetingWorkflowPanel } from '@/components/critical-items/meeting-workflow-panel';
+import SendMeetingSummary from "@/components/email/send-meeting-summary";
 
 export default function Dashboard() {
   const { toast } = useToast();
@@ -198,19 +198,99 @@ export default function Dashboard() {
           
           {/* Content */}
           <main className="flex-1 overflow-y-auto p-6 bg-gradient-to-br from-slate-50/50 to-white/50">
-            {/* Stats Cards */}
-            <StatsCards stats={stats} />
-            
-            {/* Filters Bar */}
-            <FiltersBar 
-              defaultDate={selectedDate}
-              onFiltersChange={(filters) => setTableFilters(filters)}
-            />
-            
+            {/* Enhanced Dashboard Header */}
+            <div className="mb-8">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <img 
+                    src="https://www.revalsys.com/images/revalsys-logo.png" 
+                    alt="Revalsys Logo" 
+                    className="h-12 w-auto"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                  <div>
+                    <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                      Daily Critical Items Tracking
+                    </h1>
+                    <p className="text-gray-600 mt-1">
+                      Meeting Date: {new Date(selectedDate).toLocaleDateString('en-US', {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                      })}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <SendMeetingSummary meetingDate={selectedDate} />
+                </div>
+              </div>
+            </div>
+
+            {/* Stats Overview */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+              <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-blue-600">Total Items</p>
+                      <p className="text-3xl font-bold text-blue-900">{todayItems?.length || 0}</p>
+                    </div>
+                    <Target className="h-8 w-8 text-blue-500" />
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="bg-gradient-to-br from-green-50 to-emerald-50 border-green-200">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-green-600">Completed</p>
+                      <p className="text-3xl font-bold text-green-900">
+                        {todayItems?.filter((item: any) => item.status === 'completed').length || 0}
+                      </p>
+                    </div>
+                    <CheckCircle className="h-8 w-8 text-green-500" />
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="bg-gradient-to-br from-orange-50 to-amber-50 border-orange-200">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-orange-600">Pending</p>
+                      <p className="text-3xl font-bold text-orange-900">
+                        {todayItems?.filter((item: any) => item.status === 'pending').length || 0}
+                      </p>
+                    </div>
+                    <Clock className="h-8 w-8 text-orange-500" />
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="bg-gradient-to-br from-red-50 to-rose-50 border-red-200">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-red-600">High Priority</p>
+                      <p className="text-3xl font-bold text-red-900">
+                        {todayItems?.filter((item: any) => ['high', 'critical'].includes(item.criticalityLevel)).length || 0}
+                      </p>
+                    </div>
+                    <AlertTriangle className="h-8 w-8 text-red-500" />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
             {/* Critical Items Table */}
             <ItemsTable 
               title="Critical Items" 
-              defaultFilters={{ date: selectedDate, ...tableFilters }}
+              defaultFilters={{ date: selectedDate }}
               showAddButton={false}
             />
           </main>

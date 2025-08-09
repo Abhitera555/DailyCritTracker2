@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { sendMeetingSummary } from "./emailService";
 import { insertCriticalItemSchema, insertDepartmentSchema, insertProjectSchema, insertEmailLogSchema } from "@shared/schema";
 import { z } from "zod";
 import nodemailer from "nodemailer";
@@ -382,6 +383,107 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting lead name:", error);
       res.status(500).json({ message: "Failed to delete lead name" });
+    }
+  });
+
+  // Email recipient routes
+  app.get('/api/email-recipients', isAuthenticated, async (req, res) => {
+    try {
+      const recipients = await storage.getEmailRecipients();
+      res.json(recipients);
+    } catch (error) {
+      console.error('Error fetching email recipients:', error);
+      res.status(500).json({ error: 'Failed to fetch email recipients' });
+    }
+  });
+
+  app.post('/api/email-recipients', isAuthenticated, async (req, res) => {
+    try {
+      const recipient = await storage.createEmailRecipient(req.body);
+      res.status(201).json(recipient);
+    } catch (error) {
+      console.error('Error creating email recipient:', error);
+      if (error.message.includes('unique')) {
+        res.status(400).json({ error: 'Email address already exists' });
+      } else {
+        res.status(500).json({ error: 'Failed to create email recipient' });
+      }
+    }
+  });
+
+  app.put('/api/email-recipients/:id', isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const recipient = await storage.updateEmailRecipient(id, req.body);
+      res.json(recipient);
+    } catch (error) {
+      console.error('Error updating email recipient:', error);
+      res.status(500).json({ error: 'Failed to update email recipient' });
+    }
+  });
+
+  app.delete('/api/email-recipients/:id', isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteEmailRecipient(id);
+      res.status(204).send();
+    } catch (error) {
+      console.error('Error deleting email recipient:', error);
+      res.status(500).json({ error: 'Failed to delete email recipient' });
+    }
+  });
+
+  app.get('/api/email-recipients/active', isAuthenticated, async (req, res) => {
+    try {
+      const recipients = await storage.getActiveEmailRecipients();
+      res.json(recipients);
+    } catch (error) {
+      console.error('Error fetching active email recipients:', error);
+      res.status(500).json({ error: 'Failed to fetch active email recipients' });
+    }
+  });
+
+  // Send meeting summary email
+  app.post('/api/send-meeting-summary', isAuthenticated, async (req: any, res) => {
+    try {
+      const { meetingDate, recipientIds } = req.body;
+      const userId = req.user.claims.sub;
+      
+      if (!meetingDate || !recipientIds || !Array.isArray(recipientIds)) {
+        return res.status(400).json({ error: 'Meeting date and recipient IDs are required' });
+      }
+
+      // Get recipient emails
+      const allRecipients = await storage.getEmailRecipients();
+      const selectedRecipients = allRecipients.filter(r => recipientIds.includes(r.id));
+      const recipientEmails = selectedRecipients.map(r => r.email);
+
+      if (recipientEmails.length === 0) {
+        return res.status(400).json({ error: 'No valid recipients found' });
+      }
+
+      const result = await sendMeetingSummary(meetingDate, recipientEmails, userId);
+      
+      if (result.success) {
+        res.json({ success: true, message: 'Meeting summary sent successfully' });
+      } else {
+        res.status(500).json({ error: result.error });
+      }
+    } catch (error) {
+      console.error('Error sending meeting summary:', error);
+      res.status(500).json({ error: 'Failed to send meeting summary' });
+    }
+  });
+
+  // Email logs
+  app.get('/api/email-logs', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const logs = await storage.getEmailLogs(userId);
+      res.json(logs);
+    } catch (error) {
+      console.error('Error fetching email logs:', error);
+      res.status(500).json({ error: 'Failed to fetch email logs' });
     }
   });
 

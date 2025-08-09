@@ -4,6 +4,7 @@ import {
   projects,
   criticalItems,
   emailLogs,
+  emailRecipients,
   leadNamesStorage,
   type User,
   type UpsertUser,
@@ -16,6 +17,8 @@ import {
   type CriticalItemWithProject,
   type EmailLog,
   type InsertEmailLog,
+  type EmailRecipient,
+  type InsertEmailRecipient,
   type LeadNamesStorage,
 } from "@shared/schema";
 import { db } from "./db";
@@ -64,7 +67,12 @@ export interface IStorage {
   deleteLeadName(name: string): Promise<void>;
   
   // Email operations
-  createEmailLog(emailLog: InsertEmailLog): Promise<EmailLog>;
+  getEmailRecipients(): Promise<EmailRecipient[]>;
+  createEmailRecipient(recipient: InsertEmailRecipient): Promise<EmailRecipient>;
+  updateEmailRecipient(id: number, recipient: Partial<InsertEmailRecipient>): Promise<EmailRecipient>;
+  deleteEmailRecipient(id: number): Promise<void>;
+  getActiveEmailRecipients(): Promise<EmailRecipient[]>;
+  logEmail(emailLog: InsertEmailLog): Promise<EmailLog>;
   getEmailLogs(userId?: string): Promise<EmailLog[]>;
   
   // Statistics
@@ -413,8 +421,38 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Email operations
-  async createEmailLog(emailLog: InsertEmailLog): Promise<EmailLog> {
+  // Email recipient operations
+  async getEmailRecipients(): Promise<EmailRecipient[]> {
+    return await db.select().from(emailRecipients).orderBy(emailRecipients.name);
+  }
+
+  async createEmailRecipient(recipient: InsertEmailRecipient): Promise<EmailRecipient> {
+    const [created] = await db.insert(emailRecipients).values(recipient).returning();
+    return created;
+  }
+
+  async updateEmailRecipient(id: number, recipient: Partial<InsertEmailRecipient>): Promise<EmailRecipient> {
+    const [updated] = await db
+      .update(emailRecipients)
+      .set({ ...recipient, updatedAt: new Date() })
+      .where(eq(emailRecipients.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteEmailRecipient(id: number): Promise<void> {
+    await db.delete(emailRecipients).where(eq(emailRecipients.id, id));
+  }
+
+  async getActiveEmailRecipients(): Promise<EmailRecipient[]> {
+    return await db
+      .select()
+      .from(emailRecipients)
+      .where(eq(emailRecipients.isActive, true))
+      .orderBy(emailRecipients.name);
+  }
+
+  async logEmail(emailLog: InsertEmailLog): Promise<EmailLog> {
     const [created] = await db.insert(emailLogs).values(emailLog).returning();
     return created;
   }

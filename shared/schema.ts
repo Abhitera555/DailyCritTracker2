@@ -72,6 +72,16 @@ export const criticalItems = pgTable("critical_items", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Email recipients table
+export const emailRecipients = pgTable("email_recipients", {
+  id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
+  name: varchar("name", { length: 100 }).notNull(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Email logs table
 export const emailLogs = pgTable("email_logs", {
   id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
@@ -145,6 +155,12 @@ export const insertEmailLogSchema = createInsertSchema(emailLogs).omit({
   sentAt: true,
 });
 
+export const insertEmailRecipientSchema = createInsertSchema(emailRecipients).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -165,6 +181,8 @@ export type CriticalItem = typeof criticalItems.$inferSelect;
 export type InsertCriticalItem = z.infer<typeof insertCriticalItemSchema>;
 export type EmailLog = typeof emailLogs.$inferSelect;
 export type InsertEmailLog = z.infer<typeof insertEmailLogSchema>;
+export type EmailRecipient = typeof emailRecipients.$inferSelect;
+export type InsertEmailRecipient = z.infer<typeof insertEmailRecipientSchema>;
 
 // Extended types with relations
 export type CriticalItemWithProject = CriticalItem & {

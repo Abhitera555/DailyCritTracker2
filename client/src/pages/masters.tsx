@@ -306,6 +306,7 @@ export default function Masters() {
                   { id: 'projects', label: 'Projects', icon: Building2 },
                   { id: 'departments', label: 'Departments', icon: Users },
                   { id: 'leads', label: 'Lead Names', icon: User },
+                  { id: 'emails', label: 'Email Recipients', icon: Mail },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -676,6 +677,13 @@ export default function Masters() {
                   </div>
                 </DialogContent>
               </Dialog>
+            )}
+
+            {/* Email Recipients Tab Content */}
+            {activeTab === 'emails' && (
+              <div className="space-y-6">
+                <EmailRecipientsManager />
+              </div>
             )}
           </main>
         </div>
