@@ -77,11 +77,11 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
       {/* Notification Bar */}
       <NotificationBar items={Array.isArray(todayItems) ? todayItems : []} />
       
-      <div className="flex h-screen bg-gray-50">
+      <div className="flex h-screen bg-gradient-to-br from-slate-50 to-slate-100">
         {/* Sidebar */}
         <Sidebar />
         
@@ -91,7 +91,7 @@ export default function Dashboard() {
           <Header />
           
           {/* Content */}
-          <main className="flex-1 overflow-y-auto p-6">
+          <main className="flex-1 overflow-y-auto p-6 bg-gradient-to-br from-slate-50/50 to-white/50">
             {/* Stats Cards */}
             <StatsCards stats={stats} />
             

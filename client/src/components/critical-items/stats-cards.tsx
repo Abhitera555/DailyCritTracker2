@@ -50,15 +50,15 @@ export default function StatsCards({ stats }: StatsCardsProps) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
       {cardData.map((card, index) => (
-        <Card key={index} className="border border-gray-200">
+        <Card key={index} className="border-0 shadow-lg bg-white/60 backdrop-blur-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">{card.title}</p>
+                <p className="text-sm font-medium text-slate-600 mb-2">{card.title}</p>
                 <p className={`text-3xl font-bold ${card.color}`}>{card.value}</p>
               </div>
-              <div className={`${card.bgColor} p-3 rounded-lg`}>
-                <card.icon className={`${card.color} text-xl h-6 w-6`} />
+              <div className={`${card.bgColor} p-4 rounded-2xl shadow-inner`}>
+                <card.icon className={`${card.color} h-6 w-6`} />
               </div>
             </div>
           </CardContent>

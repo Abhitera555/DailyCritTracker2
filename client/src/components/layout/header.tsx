@@ -40,11 +40,11 @@ export default function Header() {
 
   return (
     <>
-      <header className="bg-white shadow-sm border-b border-gray-200 px-6 py-4">
+      <header className="bg-white/80 backdrop-blur-sm border-b border-slate-200/60 px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
-            <h2 className="text-2xl font-bold text-gray-800">Dashboard</h2>
-            <Badge variant="secondary" className="bg-gray-100 text-gray-600">
+            <h2 className="text-2xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">Dashboard</h2>
+            <Badge variant="secondary" className="bg-gradient-to-r from-purple-100 to-indigo-100 text-purple-700 border-purple-200/50 font-medium">
               Today: {today}
             </Badge>
           </div>
@@ -57,15 +57,15 @@ export default function Header() {
                 placeholder="Search items..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-80 pl-10 pr-4"
+                className="w-80 pl-10 pr-4 border-slate-200 bg-slate-50/50 focus:bg-white focus:border-purple-300 transition-colors"
               />
-              <Search className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+              <Search className="absolute left-3 top-2.5 h-5 w-5 text-slate-400" />
             </div>
             
             {/* Add New Item Button */}
             <Button 
               onClick={() => setIsAddModalOpen(true)}
-              className="bg-blue-600 hover:bg-blue-700"
+              className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all duration-200 font-medium"
             >
               <Plus className="mr-2 h-4 w-4" />
               Add Item
@@ -76,9 +76,9 @@ export default function Header() {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                   <Avatar className="h-10 w-10">
-                    <AvatarImage src={user?.profileImageUrl || ""} alt="User Avatar" />
+                    <AvatarImage src={(user as any)?.profileImageUrl || ""} alt="User Avatar" />
                     <AvatarFallback>
-                      {getUserInitials(user?.firstName, user?.lastName)}
+                      {getUserInitials((user as any)?.firstName, (user as any)?.lastName)}
                     </AvatarFallback>
                   </Avatar>
                 </Button>
@@ -86,10 +86,10 @@ export default function Header() {
               <DropdownMenuContent className="w-56" align="end" forceMount>
                 <div className="flex flex-col space-y-1 p-2">
                   <p className="text-sm font-medium leading-none">
-                    {getUserDisplayName(user?.firstName, user?.lastName)}
+                    {getUserDisplayName((user as any)?.firstName, (user as any)?.lastName)}
                   </p>
                   <p className="text-xs leading-none text-muted-foreground">
-                    {user?.email}
+                    {(user as any)?.email}
                   </p>
                 </div>
                 <DropdownMenuSeparator />

@@ -28,7 +28,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest } from "@/lib/queryClient";
 import { CriticalItemWithProject } from "@shared/schema";
 import { CRITICALITY_LEVELS, STATUS_OPTIONS } from "@/types";
-import AddEditModal from "./add-edit-modal";
+import AddEditModal from "@/components/critical-items/add-edit-modal";
 
 interface ItemsTableProps {
   title: string;
@@ -139,19 +139,19 @@ export default function ItemsTable({ title, defaultFilters, showAddButton = fals
 
   return (
     <>
-      <Card className="border border-gray-200 overflow-hidden">
-        <CardHeader className="px-6 py-4 border-b border-gray-200">
+      <Card className="border-0 shadow-lg bg-white/60 backdrop-blur-sm overflow-hidden rounded-2xl">
+        <CardHeader className="px-6 py-4 border-b border-slate-200/60 bg-white/50">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-lg font-semibold text-gray-800">{title}</CardTitle>
+            <CardTitle className="text-lg font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">{title}</CardTitle>
             <div className="flex items-center gap-3">
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-slate-500 font-medium">
                 Showing {items?.length || 0} items
               </span>
               {showAddButton && (
                 <Button 
                   onClick={() => setIsAddModalOpen(true)}
                   size="sm"
-                  className="bg-blue-600 hover:bg-blue-700"
+                  className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all duration-200"
                 >
                   <Plus className="mr-2 h-4 w-4" />
                   Add Item

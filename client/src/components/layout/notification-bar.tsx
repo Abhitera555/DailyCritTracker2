@@ -20,12 +20,14 @@ export default function NotificationBar({ items }: NotificationBarProps) {
   }
 
   return (
-    <div className="bg-red-600 text-white px-4 py-3 shadow-lg">
+    <div className="bg-gradient-to-r from-red-500 to-rose-600 text-white px-4 py-3 shadow-lg">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <AlertTriangle className="h-5 w-5 text-yellow-300" />
-          <span className="font-medium">High Priority Alert:</span>
-          <span>
+          <div className="p-1 bg-white/20 rounded-full">
+            <AlertTriangle className="h-5 w-5 text-yellow-200" />
+          </div>
+          <span className="font-semibold">High Priority Alert:</span>
+          <span className="font-medium">
             {highPriorityItems.length} critical item{highPriorityItems.length !== 1 ? 's' : ''} require immediate attention
           </span>
         </div>
@@ -33,7 +35,7 @@ export default function NotificationBar({ items }: NotificationBarProps) {
           variant="ghost"
           size="sm"
           onClick={() => setIsDismissed(true)}
-          className="text-white hover:text-gray-200 hover:bg-red-700"
+          className="text-white hover:text-gray-200 hover:bg-white/20 rounded-full"
         >
           <X className="h-4 w-4" />
         </Button>

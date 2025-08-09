@@ -20,11 +20,18 @@ export default function Sidebar() {
   ];
 
   return (
-    <div className="w-64 bg-white shadow-lg border-r border-gray-200">
+    <div className="w-64 bg-gradient-to-br from-slate-50 to-slate-100 border-r border-slate-200/60">
       {/* Logo Section */}
-      <div className="p-6 border-b border-gray-200">
-        <h1 className="text-xl font-bold text-gray-800">Critical Items</h1>
-        <p className="text-sm text-gray-600 mt-1">Tracking System</p>
+      <div className="p-6 border-b border-slate-200/60 bg-white/50 backdrop-blur-sm">
+        <div className="flex items-center space-x-3">
+          <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl flex items-center justify-center">
+            <List className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <h1 className="text-lg font-bold text-slate-800">CriticalTrack</h1>
+            <p className="text-xs text-slate-500 font-medium">Management System</p>
+          </div>
+        </div>
       </div>
       
       {/* Navigation */}
@@ -37,13 +44,14 @@ export default function Sidebar() {
                 key={item.name}
                 href={item.href}
                 className={cn(
-                  "flex items-center px-4 py-3 rounded-lg font-medium transition-colors",
+                  "group flex items-center px-4 py-3 rounded-xl font-medium transition-all duration-200",
                   isActive
-                    ? "text-blue-600 bg-blue-50"
-                    : "text-gray-700 hover:bg-gray-100"
+                    ? "text-white bg-gradient-to-r from-purple-500 to-indigo-600 shadow-lg shadow-purple-500/25"
+                    : "text-slate-600 hover:text-slate-800 hover:bg-white/60 hover:shadow-sm"
                 )}
               >
-                <item.icon className="mr-3 h-5 w-5" />
+                <item.icon className={cn("mr-3 h-5 w-5 transition-transform duration-200", 
+                  isActive ? "text-white" : "text-slate-500 group-hover:text-slate-700")} />
                 {item.name}
               </Link>
             );
@@ -52,25 +60,25 @@ export default function Sidebar() {
         
         {/* Filters Section */}
         <div className="px-4 mt-8">
-          <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
+          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">
             Quick Filters
           </h3>
           <div className="space-y-3">
-            <div className="flex items-center space-x-2">
-              <Checkbox id="high-priority" />
-              <label htmlFor="high-priority" className="text-sm text-gray-700">
+            <div className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/40 transition-colors">
+              <Checkbox id="high-priority" className="data-[state=checked]:bg-red-500 data-[state=checked]:border-red-500" />
+              <label htmlFor="high-priority" className="text-sm text-slate-600 font-medium cursor-pointer">
                 High Priority
               </label>
             </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox id="my-items" />
-              <label htmlFor="my-items" className="text-sm text-gray-700">
+            <div className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/40 transition-colors">
+              <Checkbox id="my-items" className="data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500" />
+              <label htmlFor="my-items" className="text-sm text-slate-600 font-medium cursor-pointer">
                 My Items
               </label>
             </div>
-            <div className="flex items-center space-x-2">
-              <Checkbox id="overdue" />
-              <label htmlFor="overdue" className="text-sm text-gray-700">
+            <div className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/40 transition-colors">
+              <Checkbox id="overdue" className="data-[state=checked]:bg-orange-500 data-[state=checked]:border-orange-500" />
+              <label htmlFor="overdue" className="text-sm text-slate-600 font-medium cursor-pointer">
                 Overdue
               </label>
             </div>
