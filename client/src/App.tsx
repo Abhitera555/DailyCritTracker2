@@ -9,6 +9,7 @@ import Dashboard from "@/pages/dashboard";
 import CriticalItems from "@/pages/critical-items";
 import History from "@/pages/history";
 import Masters from "@/pages/masters";
+import MeetingSummary from "@/pages/meeting-summary";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -24,6 +25,7 @@ function Router() {
           <Route path="/items" component={CriticalItems} />
           <Route path="/history" component={History} />
           <Route path="/masters" component={Masters} />
+          <Route path="/meeting-summary" component={MeetingSummary} />
         </>
       )}
       <Route component={NotFound} />

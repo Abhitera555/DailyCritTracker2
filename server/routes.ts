@@ -7,6 +7,118 @@ import { insertCriticalItemSchema, insertDepartmentSchema, insertProjectSchema, 
 import { z } from "zod";
 import nodemailer from "nodemailer";
 
+// Helper function to generate CSV content
+function generateCSV(items: any[]): string {
+  const headers = [
+    'Lead Name', 'Critical Items', 'Project Name', 'What is Done', 
+    'What is Pending', 'Start Date', 'Completion Date', 'Resource Requirement',
+    'Status', 'Priority'
+  ];
+  
+  const rows = items.map(item => [
+    item.leadName,
+    item.description,
+    item.projectName,
+    item.whatIsDone,
+    item.whatIsPending,
+    item.startDate,
+    item.completionDate || '',
+    item.resourceRequirement,
+    item.status,
+    item.criticality
+  ]);
+  
+  return [headers, ...rows]
+    .map(row => row.map(field => `"${field}"`).join(','))
+    .join('\n');
+}
+
+// Helper function to generate HTML content for meeting summary email
+function generateMeetingSummaryHTML(items: any[], date: string): string {
+  const groupedItems = items.reduce((acc: Record<string, any[]>, item: any) => {
+    if (!acc[item.leadName]) {
+      acc[item.leadName] = [];
+    }
+    acc[item.leadName].push(item);
+    return acc;
+  }, {});
+
+  let html = `
+    <html>
+      <body style="font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f5f5f5;">
+        <div style="max-width: 800px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+          <h1 style="color: #333; text-align: center; margin-bottom: 30px; border-bottom: 2px solid #e0e0e0; padding-bottom: 20px;">
+            Daily Meeting Summary - ${date}
+          </h1>
+          
+          <div style="margin-bottom: 30px;">
+            <h2 style="color: #555; margin-bottom: 15px;">Meeting Overview</h2>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+              <tr>
+                <td style="padding: 10px; background-color: #f8f9fa; border: 1px solid #dee2e6; font-weight: bold;">Total Items:</td>
+                <td style="padding: 10px; border: 1px solid #dee2e6;">${items.length}</td>
+                <td style="padding: 10px; background-color: #f8f9fa; border: 1px solid #dee2e6; font-weight: bold;">Completed:</td>
+                <td style="padding: 10px; border: 1px solid #dee2e6;">${items.filter(item => item.status === 'completed').length}</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px; background-color: #f8f9fa; border: 1px solid #dee2e6; font-weight: bold;">Pending:</td>
+                <td style="padding: 10px; border: 1px solid #dee2e6;">${items.filter(item => item.status !== 'completed').length}</td>
+                <td style="padding: 10px; background-color: #f8f9fa; border: 1px solid #dee2e6; font-weight: bold;">Leads:</td>
+                <td style="padding: 10px; border: 1px solid #dee2e6;">${Object.keys(groupedItems).length}</td>
+              </tr>
+            </table>
+          </div>`;
+
+  Object.entries(groupedItems).forEach(([leadName, leadItems]) => {
+    html += `
+      <div style="margin-bottom: 30px; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;">
+        <h3 style="background-color: #007bff; color: white; margin: 0; padding: 15px; font-size: 18px;">
+          ${leadName}
+        </h3>
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr style="background-color: #f8f9fa;">
+              <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left; font-weight: bold;">Critical Item</th>
+              <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left; font-weight: bold;">Project</th>
+              <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left; font-weight: bold;">Status</th>
+              <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left; font-weight: bold;">What's Done</th>
+              <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left; font-weight: bold;">What's Pending</th>
+            </tr>
+          </thead>
+          <tbody>`;
+    
+    leadItems.forEach(item => {
+      const statusColor = item.status === 'completed' ? '#28a745' : 
+                         item.status === 'in_progress' ? '#ffc107' : '#6c757d';
+      
+      html += `
+        <tr>
+          <td style="padding: 12px; border: 1px solid #dee2e6; vertical-align: top;">${item.description}</td>
+          <td style="padding: 12px; border: 1px solid #dee2e6; vertical-align: top;">${item.projectName}</td>
+          <td style="padding: 12px; border: 1px solid #dee2e6; vertical-align: top;">
+            <span style="background-color: ${statusColor}; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; text-transform: capitalize;">
+              ${item.status.replace('_', ' ')}
+            </span>
+          </td>
+          <td style="padding: 12px; border: 1px solid #dee2e6; vertical-align: top;">${item.whatIsDone}</td>
+          <td style="padding: 12px; border: 1px solid #dee2e6; vertical-align: top;">${item.whatIsPending}</td>
+        </tr>`;
+    });
+    
+    html += `
+          </tbody>
+        </table>
+      </div>`;
+  });
+
+  html += `
+        </div>
+      </body>
+    </html>`;
+  
+  return html;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
@@ -478,6 +590,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching email logs:', error);
       res.status(500).json({ error: 'Failed to fetch email logs' });
+    }
+  });
+
+  // Meeting summary endpoints
+  app.post('/api/export-meeting-summary', isAuthenticated, async (req, res) => {
+    try {
+      const { date } = req.body;
+      const items = await storage.getCriticalItemsByDate(date);
+      
+      // Simple CSV export for now (can be enhanced to Excel later)
+      const csvContent = generateCSV(items);
+      
+      res.setHeader('Content-Disposition', `attachment; filename=meeting-summary-${date}.csv`);
+      res.setHeader('Content-Type', 'text/csv');
+      res.send(csvContent);
+    } catch (error) {
+      console.error('Error exporting meeting summary:', error);
+      res.status(500).json({ message: 'Failed to export meeting summary' });
+    }
+  });
+
+  app.post('/api/send-meeting-summary', isAuthenticated, async (req, res) => {
+    try {
+      const { date, recipientIds } = req.body;
+      const items = await storage.getCriticalItemsByDate(date);
+      const recipients = await storage.getEmailRecipientsByIds(recipientIds);
+      
+      if (!recipients || recipients.length === 0) {
+        return res.status(400).json({ message: 'No valid recipients found' });
+      }
+      
+      // Generate HTML content for email
+      const htmlContent = generateMeetingSummaryHTML(items, date);
+      
+      // Send email to each recipient using nodemailer directly
+      const transporter = nodemailer.createTransporter({
+        service: 'gmail', // This can be configured based on email provider
+        auth: {
+          user: process.env.EMAIL_USER || 'test@example.com',
+          pass: process.env.EMAIL_PASSWORD || 'password'
+        }
+      });
+
+      for (const recipient of recipients) {
+        await transporter.sendMail({
+          from: process.env.EMAIL_USER || 'noreply@company.com',
+          to: recipient.email,
+          subject: `Daily Meeting Summary - ${date}`,
+          html: htmlContent,
+        });
+      }
+      
+      res.json({ message: 'Meeting summary sent successfully' });
+    } catch (error) {
+      console.error('Error sending meeting summary:', error);
+      res.status(500).json({ message: 'Failed to send meeting summary' });
     }
   });
 

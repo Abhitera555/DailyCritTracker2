@@ -75,6 +75,10 @@ export interface IStorage {
   logEmail(emailLog: InsertEmailLog): Promise<EmailLog>;
   getEmailLogs(userId?: string): Promise<EmailLog[]>;
   
+  // Meeting summary helpers
+  getCriticalItemsByDate(date: string): Promise<CriticalItem[]>;
+  getEmailRecipientsByIds(ids: number[]): Promise<EmailRecipient[]>;
+  
   // Statistics
   getCriticalItemsStats(date?: string): Promise<{
     todayItems: number;
@@ -465,6 +469,24 @@ export class DatabaseStorage implements IStorage {
     }
 
     return await query.orderBy(desc(emailLogs.sentAt));
+  }
+
+  // Meeting summary helpers
+  async getCriticalItemsByDate(date: string): Promise<CriticalItem[]> {
+    return await db
+      .select()
+      .from(criticalItems)
+      .where(eq(criticalItems.meetingDate, date))
+      .orderBy(criticalItems.leadName, criticalItems.id);
+  }
+
+  async getEmailRecipientsByIds(ids: number[]): Promise<EmailRecipient[]> {
+    if (ids.length === 0) return [];
+    return await db
+      .select()
+      .from(emailRecipients)
+      .where(or(...ids.map(id => eq(emailRecipients.id, id))))
+      .orderBy(emailRecipients.name);
   }
 
   // Statistics

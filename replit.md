@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a Daily Critical Items Tracking Web Application designed for management teams to track and discuss critical items across different departments and projects during daily lunch meetings. The application replicates an Excel-style workflow where critical items are managed with details like lead names, project information, completion status, criticality levels, and resource requirements. Items automatically carry forward to subsequent meetings if they remain pending, and the system includes email notifications with comprehensive form validation across all modules including completion date validation, email validation, and data integrity checks.
+This is a Daily Critical Items Tracking Web Application designed for management teams to track and discuss critical items across different departments and projects during daily lunch meetings. The application replicates an Excel-style workflow where critical items are managed with details like lead names, project information, completion status, criticality levels, and resource requirements. Items automatically carry forward to subsequent meetings if they remain pending, and the system includes email notifications with comprehensive form validation across all modules including completion date validation, email validation, and data integrity checks. The application now includes a comprehensive Meeting Summary feature with Excel-like grid display, CSV export functionality, and email distribution to selected team members.
 
 ## User Preferences
 
@@ -48,6 +48,7 @@ Preferred communication style: Simple, everyday language.
 **External Integrations**
 - Nodemailer for SMTP email sending with template support
 - Email functionality for sending critical item summaries to selected employees
+- Meeting Summary functionality with CSV export and HTML email templates
 - Filtering capabilities by department, project, lead, criticality level, and date ranges
 
 **Build & Development**

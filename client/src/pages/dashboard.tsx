@@ -225,6 +225,12 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
+                  <Link href="/meeting-summary">
+                    <Button size="sm" className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700">
+                      <Calendar className="h-4 w-4 mr-2" />
+                      Meeting Summary
+                    </Button>
+                  </Link>
                   <SendMeetingSummary meetingDate={selectedDate} />
                 </div>
               </div>
