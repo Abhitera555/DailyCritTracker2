@@ -147,6 +147,18 @@ export default function Dashboard() {
                       className="w-40 bg-white shadow-sm"
                     />
                   </div>
+                  
+                  {/* TODAY'S SUMMARY BUTTON - PROMINENT IN HEADER */}
+                  <Link href="/meeting-summary">
+                    <Button 
+                      size="lg" 
+                      className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-8 py-3 text-lg font-bold rounded-full shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 animate-pulse"
+                    >
+                      <Calendar className="h-5 w-5 mr-3" />
+                      TODAY'S SUMMARY
+                    </Button>
+                  </Link>
+                  
                   <Button
                     onClick={() => setShowMeetingPanel(!showMeetingPanel)}
                     className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700"
@@ -195,25 +207,7 @@ export default function Dashboard() {
                 </div>
               )}
               
-              {/* TODAY'S SUMMARY BUTTON - ALWAYS VISIBLE */}
-              <div className="w-full mt-6 py-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border-2 border-blue-300">
-                <div className="text-center">
-                  <div className="flex items-center justify-center mb-4">
-                    <Calendar className="h-10 w-10 text-blue-700 mr-3" />
-                    <span className="text-3xl font-bold text-blue-900">Today's Summary</span>
-                  </div>
-                  <p className="text-blue-700 mb-6 text-lg font-medium">Complete meeting summary with all lead activities</p>
-                  <Link href="/meeting-summary">
-                    <Button 
-                      size="lg" 
-                      className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-12 py-4 text-xl font-bold rounded-full shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300 border-2 border-blue-800"
-                    >
-                      <Calendar className="h-6 w-6 mr-3" />
-                      VIEW TODAY'S SUMMARY
-                    </Button>
-                  </Link>
-                </div>
-              </div>
+
             </div>
           </div>
           
