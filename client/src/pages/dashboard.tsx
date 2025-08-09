@@ -196,20 +196,20 @@ export default function Dashboard() {
               )}
               
               {/* TODAY'S SUMMARY BUTTON - ALWAYS VISIBLE */}
-              <div className="flex justify-center mt-6 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border-2 border-blue-300">
+              <div className="w-full mt-6 py-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border-2 border-blue-300">
                 <div className="text-center">
-                  <div className="flex items-center justify-center mb-3">
-                    <Calendar className="h-8 w-8 text-blue-600 mr-3" />
-                    <span className="text-2xl font-bold text-blue-800">Today's Summary</span>
+                  <div className="flex items-center justify-center mb-4">
+                    <Calendar className="h-10 w-10 text-blue-700 mr-3" />
+                    <span className="text-3xl font-bold text-blue-900">Today's Summary</span>
                   </div>
-                  <p className="text-blue-600 mb-6 text-lg">View complete summary of all lead activities</p>
+                  <p className="text-blue-700 mb-6 text-lg font-medium">Complete meeting summary with all lead activities</p>
                   <Link href="/meeting-summary">
                     <Button 
                       size="lg" 
-                      className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-12 py-4 text-xl rounded-full font-bold shadow-xl hover:shadow-2xl transform hover:scale-110 transition-all duration-300"
+                      className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-12 py-4 text-xl font-bold rounded-full shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300 border-2 border-blue-800"
                     >
-                      <Calendar className="h-6 w-6 mr-4" />
-                      TODAY'S SUMMARY
+                      <Calendar className="h-6 w-6 mr-3" />
+                      VIEW TODAY'S SUMMARY
                     </Button>
                   </Link>
                 </div>
