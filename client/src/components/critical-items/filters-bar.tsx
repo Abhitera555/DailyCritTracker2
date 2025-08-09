@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Download, Mail, Filter, AlertCircle, Clock, CheckCircle, XCircle } from "lucide-react";
+import { Download, Mail, Filter, AlertCircle, Clock, CheckCircle, XCircle, Search } from "lucide-react";
 import { CRITICALITY_LEVELS, STATUS_OPTIONS } from "@/types";
 // import EmailModal from "./email-modal";
 
@@ -26,6 +26,7 @@ export default function FiltersBar({ defaultDate, onFiltersChange }: FiltersBarP
     criticality: "all",
     status: "all",
     date: defaultDate || "",
+    search: "",
   });
   
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
@@ -54,6 +55,7 @@ export default function FiltersBar({ defaultDate, onFiltersChange }: FiltersBarP
       project: filters.project === "all" ? "" : filters.project,
       criticality: filters.criticality === "all" ? "" : filters.criticality,
       status: filters.status === "all" ? "" : filters.status,
+      search: filters.search.trim(),
     };
     onFiltersChange?.(apiFilters);
   }, [filters, onFiltersChange]);
@@ -128,16 +130,33 @@ export default function FiltersBar({ defaultDate, onFiltersChange }: FiltersBarP
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setFilters(prev => ({ ...prev, criticality: "all", status: "all" }))}
+              onClick={() => setFilters(prev => ({ 
+                ...prev, 
+                criticality: "all", 
+                status: "all", 
+                search: "", 
+                department: "all", 
+                project: "all" 
+              }))}
               className="h-8 text-xs bg-white hover:bg-gray-50"
             >
               <XCircle className="mr-1 h-3 w-3" />
-              Clear Filters
+              Clear All
             </Button>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-4">
+              {/* Search Input */}
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  placeholder="Search items..."
+                  value={filters.search}
+                  onChange={(e) => handleFilterChange('search', e.target.value)}
+                  className="pl-10 w-[200px]"
+                />
+              </div>
               <Select
                 value={filters.department}
                 onValueChange={(value) => handleFilterChange('department', value)}

@@ -22,6 +22,7 @@ export default function Dashboard() {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [selectedLead, setSelectedLead] = useState<string | null>(null);
   const [showMeetingPanel, setShowMeetingPanel] = useState(false);
+  const [tableFilters, setTableFilters] = useState({});
   
   const today = new Date().toISOString().split('T')[0];
 
@@ -201,12 +202,15 @@ export default function Dashboard() {
             <StatsCards stats={stats} />
             
             {/* Filters Bar */}
-            <FiltersBar defaultDate={selectedDate} />
+            <FiltersBar 
+              defaultDate={selectedDate}
+              onFiltersChange={(filters) => setTableFilters(filters)}
+            />
             
             {/* Critical Items Table */}
             <ItemsTable 
               title="Critical Items" 
-              defaultFilters={{ date: selectedDate }}
+              defaultFilters={{ date: selectedDate, ...tableFilters }}
               showAddButton={false}
             />
           </main>
