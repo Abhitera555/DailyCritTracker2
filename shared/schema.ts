@@ -64,7 +64,7 @@ export const criticalItems = pgTable("critical_items", {
   startDate: date("start_date"),
   completionDate: date("completion_date"),
   resourceRequirement: text("resource_requirement"),
-  criticalityLevel: varchar("criticality_level").notNull().default("medium"), // high, medium, low
+  criticalityLevel: varchar("criticality_level").notNull().default("medium"), // low, medium, high, critical
   meetingDate: date("meeting_date").notNull(),
   status: varchar("status").notNull().default("pending"), // pending, in_progress, completed, cancelled
   createdBy: varchar("created_by").references(() => users.id),
@@ -134,8 +134,8 @@ export const insertCriticalItemSchema = createInsertSchema(criticalItems).omit({
   createdAt: true,
   updatedAt: true,
 }).extend({
-  criticalityLevel: z.enum(["high", "medium", "low"]),
-  status: z.enum(["pending", "in_progress", "completed", "cancelled"]),
+  criticalityLevel: z.enum(["low", "medium", "high", "critical"]),
+  status: z.enum(["pending", "in_progress", "completed", "blocked"]),
 });
 
 export const insertEmailLogSchema = createInsertSchema(emailLogs).omit({
