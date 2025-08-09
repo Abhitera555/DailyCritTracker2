@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import Sidebar from "@/components/layout/sidebar";
 import Header from "@/components/layout/header-fixed";
-import FiltersBar from "@/components/critical-items/filters-bar";
+
 import ItemsTable from "@/components/critical-items/items-table";
 
 export default function CriticalItems() {
@@ -46,9 +46,6 @@ export default function CriticalItems() {
           
           {/* Content */}
           <main className="flex-1 overflow-y-auto p-6">
-            {/* Filters Bar */}
-            <FiltersBar />
-            
             {/* All Critical Items Table */}
             <ItemsTable 
               title="All Critical Items" 

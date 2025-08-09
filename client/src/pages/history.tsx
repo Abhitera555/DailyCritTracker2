@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import Sidebar from "@/components/layout/sidebar";
 import Header from "@/components/layout/header-fixed";
-import FiltersBar from "@/components/critical-items/filters-bar";
+
 import ItemsTable from "@/components/critical-items/items-table";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -81,9 +81,6 @@ export default function History() {
               </div>
             </div>
 
-            {/* Filters Bar */}
-            <FiltersBar defaultDate={selectedDateStr} />
-            
             {/* Historical Items Table */}
             <ItemsTable 
               title={selectedDate ? `Critical Items - ${format(selectedDate, "MMM dd, yyyy")}` : "Select a date"} 
