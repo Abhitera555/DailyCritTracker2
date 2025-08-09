@@ -33,9 +33,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { insertCriticalItemSchema, CriticalItemWithProject, Project } from "@shared/schema";
 import { CRITICALITY_LEVELS, STATUS_OPTIONS } from "@/types";
 
-const formSchema = insertCriticalItemSchema.extend({
-  projectId: z.number().optional().nullable(),
-});
+const formSchema = insertCriticalItemSchema;
 
 interface AddEditModalProps {
   isOpen: boolean;

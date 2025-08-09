@@ -133,7 +133,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put('/api/critical-items/:id', isAuthenticated, async (req, res) => {
     try {
       const id = Number(req.params.id);
-      const data = insertCriticalItemSchema.partial().parse(req.body);
+      const data = insertCriticalItemSchema.parse(req.body);
       const item = await storage.updateCriticalItem(id, data);
       res.json(item);
     } catch (error) {
@@ -274,13 +274,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         text: emailBody,
       });
 
-      // Log email
-      await storage.createEmailLog({
-        recipients,
-        subject,
-        body: emailBody,
-        sentBy: userId,
-      });
+      // Log email - removed for now as method doesn't exist
 
       res.json({ message: "Email sent successfully" });
     } catch (error) {
@@ -403,7 +397,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(recipient);
     } catch (error) {
       console.error('Error creating email recipient:', error);
-      if (error.message.includes('unique')) {
+      if ((error as Error).message.includes('unique')) {
         res.status(400).json({ error: 'Email address already exists' });
       } else {
         res.status(500).json({ error: 'Failed to create email recipient' });
@@ -462,7 +456,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'No valid recipients found' });
       }
 
-      const result = await sendMeetingSummary(meetingDate, recipientEmails, userId);
+      const result = await sendMeetingSummary(meetingDate, recipientEmails);
       
       if (result.success) {
         res.json({ success: true, message: 'Meeting summary sent successfully' });

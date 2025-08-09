@@ -1,19 +1,30 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { insertEmailRecipientSchema } from "@shared/schema";
+import { z } from "zod";
 import { Mail, Plus, Trash2, Users, UserPlus } from "lucide-react";
 
 export default function EmailRecipientsManager() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newRecipient, setNewRecipient] = useState({ name: "", email: "" });
   const { toast } = useToast();
+
+  // Form with validation
+  const form = useForm<z.infer<typeof insertEmailRecipientSchema>>({
+    resolver: zodResolver(insertEmailRecipientSchema),
+    defaultValues: { name: "", email: "", isActive: true }
+  });
 
   // Fetch email recipients
   const { data: recipients, isLoading } = useQuery({
@@ -27,7 +38,7 @@ export default function EmailRecipientsManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/email-recipients'] });
-      setNewRecipient({ name: "", email: "" });
+      form.reset();
       setIsAddOpen(false);
       toast({
         title: "Success",
@@ -85,17 +96,9 @@ export default function EmailRecipientsManager() {
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newRecipient.name.trim() || !newRecipient.email.trim()) {
-      toast({
-        title: "Validation Error",
-        description: "Please enter both name and email.",
-        variant: "destructive",
-      });
-      return;
-    }
-    addRecipientMutation.mutate(newRecipient);
+  // Form submit handler
+  const handleCreateRecipient = (data: z.infer<typeof insertEmailRecipientSchema>) => {
+    addRecipientMutation.mutate(data);
   };
 
   const activeCount = recipients?.filter((r: any) => r.isActive).length || 0;
@@ -122,39 +125,48 @@ export default function EmailRecipientsManager() {
               <DialogHeader>
                 <DialogTitle>Add Email Recipient</DialogTitle>
               </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium">Name</label>
-                  <Input
-                    value={newRecipient.name}
-                    onChange={(e) => setNewRecipient({ ...newRecipient, name: e.target.value })}
-                    placeholder="Enter recipient name"
-                    className="mt-1"
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(handleCreateRecipient)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter recipient name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
-                <div>
-                  <label className="text-sm font-medium">Email</label>
-                  <Input
-                    type="email"
-                    value={newRecipient.email}
-                    onChange={(e) => setNewRecipient({ ...newRecipient, email: e.target.value })}
-                    placeholder="Enter email address"
-                    className="mt-1"
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input type="email" placeholder="Enter email address" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
-                <div className="flex justify-end space-x-2 pt-4">
-                  <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={addRecipientMutation.isPending}
-                    className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700"
-                  >
-                    {addRecipientMutation.isPending ? "Adding..." : "Add Recipient"}
-                  </Button>
-                </div>
-              </form>
+                  <div className="flex justify-end space-x-2 pt-4">
+                    <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={addRecipientMutation.isPending}
+                      className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700"
+                    >
+                      {addRecipientMutation.isPending ? "Adding..." : "Add Recipient"}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
             </DialogContent>
           </Dialog>
         </div>

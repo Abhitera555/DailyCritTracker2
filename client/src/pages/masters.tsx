@@ -40,11 +40,18 @@ import {
   Users, 
   Calendar,
   Search,
-  Settings
+  Settings,
+  Mail
 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { insertDepartmentSchema, insertProjectSchema, leadNameSchema } from "@shared/schema";
+import { z } from "zod";
 
 import Sidebar from "@/components/layout/sidebar";
 import Header from "@/components/layout/header-fixed";
+import EmailRecipientsManager from "@/components/email/email-recipients-manager";
 
 interface Project {
   id: number;
@@ -86,6 +93,22 @@ export default function Masters() {
   const [newDepartment, setNewDepartment] = useState({ name: "" });
   const [newLeadName, setNewLeadName] = useState("");
 
+  // Form configurations with validation
+  const departmentForm = useForm<z.infer<typeof insertDepartmentSchema>>({
+    resolver: zodResolver(insertDepartmentSchema),
+    defaultValues: { name: "" }
+  });
+
+  const projectForm = useForm<z.infer<typeof insertProjectSchema>>({
+    resolver: zodResolver(insertProjectSchema),
+    defaultValues: { name: "", departmentId: 0 }
+  });
+
+  const leadNameForm = useForm<{ name: string }>({
+    resolver: zodResolver(z.object({ name: leadNameSchema })),
+    defaultValues: { name: "" }
+  });
+
   // Handle unauthorized access
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -117,6 +140,19 @@ export default function Masters() {
     enabled: isAuthenticated,
   });
 
+  // Form submit handlers
+  const handleCreateProject = (data: z.infer<typeof insertProjectSchema>) => {
+    createProjectMutation.mutate(data);
+  };
+
+  const handleCreateDepartment = (data: z.infer<typeof insertDepartmentSchema>) => {
+    createDepartmentMutation.mutate(data);
+  };
+
+  const handleCreateLeadName = (data: { name: string }) => {
+    createLeadNameMutation.mutate(data.name);
+  };
+
   // Mutations
   const createProjectMutation = useMutation({
     mutationFn: async (project: { name: string; departmentId: number }) => {
@@ -125,7 +161,7 @@ export default function Masters() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
       setIsAddProjectOpen(false);
-      setNewProject({ name: "", departmentId: 0 });
+      projectForm.reset();
       toast({
         title: "Success",
         description: "Project created successfully",
@@ -158,7 +194,7 @@ export default function Masters() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/departments'] });
       setIsAddDepartmentOpen(false);
-      setNewDepartment({ name: "" });
+      departmentForm.reset();
       toast({
         title: "Success",
         description: "Department created successfully",
@@ -180,7 +216,7 @@ export default function Masters() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/lead-names'] });
       setIsAddLeadOpen(false);
-      setNewLeadName("");
+      leadNameForm.reset();
       toast({
         title: "Success",
         description: "Lead name added successfully",
@@ -520,46 +556,61 @@ export default function Masters() {
                   <DialogTitle>Add New Project</DialogTitle>
                   <DialogDescription>Create a new project for your organization.</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-sm font-medium">Project Name</label>
-                    <Input
-                      value={newProject.name}
-                      onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
-                      placeholder="Enter project name"
-                      className="mt-1"
+                <Form {...projectForm}>
+                  <form onSubmit={projectForm.handleSubmit(handleCreateProject)} className="space-y-4">
+                    <FormField
+                      control={projectForm.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Project Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter project name" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium">Department</label>
-                    <Select
-                      value={newProject.departmentId.toString()}
-                      onValueChange={(value) => setNewProject({ ...newProject, departmentId: Number(value) })}
-                    >
-                      <SelectTrigger className="mt-1">
-                        <SelectValue placeholder="Select department" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {departments?.map((dept) => (
-                          <SelectItem key={dept.id} value={dept.id.toString()}>
-                            {dept.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="flex justify-end space-x-2 pt-4">
-                    <Button variant="outline" onClick={() => setIsAddProjectOpen(false)}>
-                      Cancel
-                    </Button>
-                    <Button
-                      onClick={() => createProjectMutation.mutate(newProject)}
-                      disabled={createProjectMutation.isPending || !newProject.name || !newProject.departmentId}
-                    >
-                      {createProjectMutation.isPending ? "Creating..." : "Create Project"}
-                    </Button>
-                  </div>
-                </div>
+                    <FormField
+                      control={projectForm.control}
+                      name="departmentId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Department</FormLabel>
+                          <Select
+                            onValueChange={(value) => field.onChange(Number(value))}
+                            value={field.value?.toString()}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select department" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {departments?.map((dept) => (
+                                <SelectItem key={dept.id} value={dept.id.toString()}>
+                                  {dept.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="flex justify-end space-x-2 pt-4">
+                      <Button variant="outline" onClick={() => setIsAddProjectOpen(false)} type="button">
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        disabled={createProjectMutation.isPending}
+                      >
+                        {createProjectMutation.isPending ? "Creating..." : "Create Project"}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
               </DialogContent>
             </Dialog>
 
@@ -570,28 +621,34 @@ export default function Masters() {
                   <DialogTitle>Add New Department</DialogTitle>
                   <DialogDescription>Create a new department for your organization.</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-sm font-medium">Department Name</label>
-                    <Input
-                      value={newDepartment.name}
-                      onChange={(e) => setNewDepartment({ ...newDepartment, name: e.target.value })}
-                      placeholder="Enter department name"
-                      className="mt-1"
+                <Form {...departmentForm}>
+                  <form onSubmit={departmentForm.handleSubmit(handleCreateDepartment)} className="space-y-4">
+                    <FormField
+                      control={departmentForm.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Department Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter department name" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                  </div>
-                  <div className="flex justify-end space-x-2 pt-4">
-                    <Button variant="outline" onClick={() => setIsAddDepartmentOpen(false)}>
-                      Cancel
-                    </Button>
-                    <Button
-                      onClick={() => createDepartmentMutation.mutate(newDepartment)}
-                      disabled={createDepartmentMutation.isPending || !newDepartment.name}
-                    >
-                      {createDepartmentMutation.isPending ? "Creating..." : "Create Department"}
-                    </Button>
-                  </div>
-                </div>
+                    <div className="flex justify-end space-x-2 pt-4">
+                      <Button variant="outline" onClick={() => setIsAddDepartmentOpen(false)} type="button">
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        disabled={createDepartmentMutation.isPending}
+                      >
+                        {createDepartmentMutation.isPending ? "Creating..." : "Create Department"}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
               </DialogContent>
             </Dialog>
 
@@ -602,28 +659,34 @@ export default function Masters() {
                   <DialogTitle>Add Lead Name</DialogTitle>
                   <DialogDescription>Add a new lead name to the master list.</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-sm font-medium">Lead Name</label>
-                    <Input
-                      value={newLeadName}
-                      onChange={(e) => setNewLeadName(e.target.value)}
-                      placeholder="Enter lead name"
-                      className="mt-1"
+                <Form {...leadNameForm}>
+                  <form onSubmit={leadNameForm.handleSubmit(handleCreateLeadName)} className="space-y-4">
+                    <FormField
+                      control={leadNameForm.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Lead Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter lead name" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                  </div>
-                  <div className="flex justify-end space-x-2 pt-4">
-                    <Button variant="outline" onClick={() => setIsAddLeadOpen(false)}>
-                      Cancel
-                    </Button>
-                    <Button
-                      onClick={() => createLeadNameMutation.mutate(newLeadName)}
-                      disabled={createLeadNameMutation.isPending || !newLeadName}
-                    >
-                      {createLeadNameMutation.isPending ? "Adding..." : "Add Lead Name"}
-                    </Button>
-                  </div>
-                </div>
+                    <div className="flex justify-end space-x-2 pt-4">
+                      <Button variant="outline" onClick={() => setIsAddLeadOpen(false)} type="button">
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        disabled={createLeadNameMutation.isPending}
+                      >
+                        {createLeadNameMutation.isPending ? "Adding..." : "Add Lead Name"}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
               </DialogContent>
             </Dialog>
 
