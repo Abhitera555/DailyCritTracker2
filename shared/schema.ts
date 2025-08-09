@@ -136,6 +136,8 @@ export const insertCriticalItemSchema = createInsertSchema(criticalItems).omit({
 }).extend({
   criticalityLevel: z.enum(["low", "medium", "high", "critical"]),
   status: z.enum(["pending", "in_progress", "completed", "blocked"]),
+  startDate: z.string().optional().nullable().transform(val => val === "" ? null : val),
+  completionDate: z.string().optional().nullable().transform(val => val === "" ? null : val),
 });
 
 export const insertEmailLogSchema = createInsertSchema(emailLogs).omit({
