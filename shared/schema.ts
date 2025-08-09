@@ -9,6 +9,7 @@ import {
   date,
   integer,
   boolean,
+  serial,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
@@ -145,6 +146,15 @@ export const insertEmailLogSchema = createInsertSchema(emailLogs).omit({
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
+
+// Lead names storage - using a simple JSON storage approach
+export const leadNamesStorage = pgTable("lead_names_storage", {
+  id: integer("id").primaryKey().default(1),
+  names: text("names").notNull().default("[]"), // JSON array of lead names
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type LeadNamesStorage = typeof leadNamesStorage.$inferSelect;
 export type Department = typeof departments.$inferSelect;
 export type InsertDepartment = z.infer<typeof insertDepartmentSchema>;
 export type Project = typeof projects.$inferSelect;

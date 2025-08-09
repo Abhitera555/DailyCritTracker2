@@ -356,6 +356,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Lead names management endpoints
+  app.post('/api/lead-names', isAuthenticated, async (req, res) => {
+    try {
+      const { name } = req.body;
+      if (!name) {
+        return res.status(400).json({ message: "Lead name is required" });
+      }
+      await storage.createLeadName(name);
+      res.json({ message: "Lead name added successfully" });
+    } catch (error) {
+      console.error("Error creating lead name:", error);
+      res.status(500).json({ message: "Failed to add lead name" });
+    }
+  });
+
+  app.delete('/api/lead-names/:name', isAuthenticated, async (req, res) => {
+    try {
+      const name = decodeURIComponent(req.params.name);
+      await storage.deleteLeadName(name);
+      res.json({ message: "Lead name deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting lead name:", error);
+      res.status(500).json({ message: "Failed to delete lead name" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

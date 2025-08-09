@@ -4,6 +4,7 @@ import {
   projects,
   criticalItems,
   emailLogs,
+  leadNamesStorage,
   type User,
   type UpsertUser,
   type Department,
@@ -15,6 +16,7 @@ import {
   type CriticalItemWithProject,
   type EmailLog,
   type InsertEmailLog,
+  type LeadNamesStorage,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, gte, lte, ilike, or, lt, isNotNull, asc } from "drizzle-orm";
@@ -56,6 +58,10 @@ export interface IStorage {
   // Update methods
   updateProject(id: number, project: Partial<InsertProject>): Promise<Project>;
   updateDepartment(id: number, department: Partial<InsertDepartment>): Promise<Department>;
+  
+  // Lead name management
+  createLeadName(name: string): Promise<void>;
+  deleteLeadName(name: string): Promise<void>;
   
   // Email operations
   createEmailLog(emailLog: InsertEmailLog): Promise<EmailLog>;
@@ -136,6 +142,40 @@ export class DatabaseStorage implements IStorage {
       .where(eq(departments.id, id))
       .returning();
     return updated;
+  }
+
+  async createLeadName(name: string): Promise<void> {
+    const currentNames = await this.getLeadNames();
+    if (!currentNames.includes(name)) {
+      const updatedNames = [...currentNames, name].sort();
+      await this.saveLeadNames(updatedNames);
+    }
+  }
+
+  async deleteLeadName(name: string): Promise<void> {
+    // Check if lead name is used in any critical items
+    const usedInItems = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(criticalItems)
+      .where(eq(criticalItems.leadName, name));
+
+    if (usedInItems[0].count > 0) {
+      throw new Error("Cannot delete lead name that is used in critical items");
+    }
+
+    const currentNames = await this.getLeadNames();
+    const updatedNames = currentNames.filter(n => n !== name);
+    await this.saveLeadNames(updatedNames);
+  }
+
+  private async saveLeadNames(names: string[]): Promise<void> {
+    await db
+      .insert(leadNamesStorage)
+      .values({ names: JSON.stringify(names), updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: leadNamesStorage.id,
+        set: { names: JSON.stringify(names), updatedAt: new Date() }
+      });
   }
 
   // Critical Items operations
@@ -242,24 +282,28 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getLeadNames(): Promise<string[]> {
-    // Predefined master lead names
-    const masterLeadNames = [
+    try {
+      const result = await db
+        .select()
+        .from(leadNamesStorage)
+        .where(eq(leadNamesStorage.id, 1))
+        .limit(1);
+
+      if (result.length > 0) {
+        return JSON.parse(result[0].names);
+      }
+    } catch (error) {
+      console.log("Lead names storage not found, initializing...");
+    }
+
+    // Initialize with default lead names
+    const defaultLeadNames = [
       "Abhishek", "Divya", "Raj", "Vishal", "Jags", 
       "Vinod", "Naresh P", "Sanjay", "Swamy"
-    ];
-    
-    // Get additional lead names from critical items
-    const results = await db
-      .selectDistinct({ leadName: criticalItems.leadName })
-      .from(criticalItems)
-      .where(isNotNull(criticalItems.leadName))
-      .orderBy(asc(criticalItems.leadName));
-    
-    const uniqueNamesFromItems = results.map(r => r.leadName).filter(Boolean) as string[];
-    
-    // Combine and deduplicate
-    const allNames = [...new Set([...masterLeadNames, ...uniqueNamesFromItems])];
-    return allNames.sort();
+    ].sort();
+
+    await this.saveLeadNames(defaultLeadNames);
+    return defaultLeadNames;
   }
 
   async getUsedLeadNamesForDate(date: string): Promise<string[]> {

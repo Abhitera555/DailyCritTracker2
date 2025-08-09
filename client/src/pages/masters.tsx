@@ -61,9 +61,10 @@ interface Department {
 }
 
 interface LeadName {
+  id?: number;
   name: string;
-  count: number;
-  lastUsed: string;
+  count?: number;
+  lastUsed?: string;
 }
 
 export default function Masters() {
@@ -74,12 +75,14 @@ export default function Masters() {
   const [activeTab, setActiveTab] = useState('projects');
   const [isAddProjectOpen, setIsAddProjectOpen] = useState(false);
   const [isAddDepartmentOpen, setIsAddDepartmentOpen] = useState(false);
+  const [isAddLeadOpen, setIsAddLeadOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [editingDepartment, setEditingDepartment] = useState<Department | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   
   const [newProject, setNewProject] = useState({ name: "", departmentId: 0 });
   const [newDepartment, setNewDepartment] = useState({ name: "" });
+  const [newLeadName, setNewLeadName] = useState({ name: "" });
 
   // Fetch data
   const { data: projects } = useQuery<Project[]>({
@@ -177,6 +180,43 @@ export default function Masters() {
       toast({
         title: "Error",
         description: error.message || "Failed to create department",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Mutations for lead names
+  const createLeadNameMutation = useMutation({
+    mutationFn: async (data: { name: string }) => {
+      return await apiRequest('/api/lead-names', { method: 'POST', body: data });
+    },
+    onSuccess: () => {
+      toast({ title: "Success", description: "Lead name added successfully" });
+      queryClient.invalidateQueries({ queryKey: ['/api/lead-names'] });
+      setIsAddLeadOpen(false);
+      setNewLeadName({ name: "" });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add lead name",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteLeadNameMutation = useMutation({
+    mutationFn: async (name: string) => {
+      return await apiRequest(`/api/lead-names/${encodeURIComponent(name)}`, { method: 'DELETE' });
+    },
+    onSuccess: () => {
+      toast({ title: "Success", description: "Lead name deleted successfully" });
+      queryClient.invalidateQueries({ queryKey: ['/api/lead-names'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete lead name",
         variant: "destructive",
       });
     },
@@ -390,10 +430,19 @@ export default function Masters() {
         {activeTab === 'leads' && (
           <Card className="border-0 shadow-lg bg-white/60 backdrop-blur-sm rounded-2xl">
             <CardHeader className="border-b border-slate-200/60">
-              <CardTitle className="text-xl font-bold text-slate-800 flex items-center">
-                <User className="mr-2 h-5 w-5 text-purple-600" />
-                Lead Names Management
-              </CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-xl font-bold text-slate-800 flex items-center">
+                  <User className="mr-2 h-5 w-5 text-purple-600" />
+                  Lead Names Management
+                </CardTitle>
+                <Button
+                  onClick={() => setIsAddLeadOpen(true)}
+                  className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Lead Name
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -412,6 +461,15 @@ export default function Masters() {
                           <p className="text-sm text-slate-500">Lead Name</p>
                         </div>
                       </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => deleteLeadNameMutation.mutate(name)}
+                        disabled={deleteLeadNameMutation.isPending}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -502,6 +560,38 @@ export default function Masters() {
                 disabled={!newDepartment.name || createDepartmentMutation.isPending}
               >
                 {createDepartmentMutation.isPending ? "Creating..." : "Create Department"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Lead Name Modal */}
+      <Dialog open={isAddLeadOpen} onOpenChange={setIsAddLeadOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Lead Name</DialogTitle>
+            <DialogDescription>Add a new lead name to the system.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Lead Name</label>
+              <Input
+                value={newLeadName.name}
+                onChange={(e) => setNewLeadName({ ...newLeadName, name: e.target.value })}
+                placeholder="Enter lead name"
+                className="mt-1"
+              />
+            </div>
+            <div className="flex justify-end space-x-2 pt-4">
+              <Button variant="outline" onClick={() => setIsAddLeadOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={() => createLeadNameMutation.mutate(newLeadName)}
+                disabled={!newLeadName.name || createLeadNameMutation.isPending}
+              >
+                {createLeadNameMutation.isPending ? "Adding..." : "Add Lead Name"}
               </Button>
             </div>
           </div>
