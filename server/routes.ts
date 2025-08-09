@@ -236,9 +236,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       const item = await storage.createCriticalItem(data);
       res.json(item);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error creating critical item:", error);
-      if (error.issues) {
+      if (error?.issues) {
         return res.status(400).json({ 
           message: "Validation error", 
           errors: error.issues.map((issue: any) => issue.message)
