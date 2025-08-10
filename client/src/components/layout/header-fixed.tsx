@@ -1,7 +1,5 @@
-import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Search, Plus, User, LogOut } from "lucide-react";
+import { Plus, User, LogOut } from "lucide-react";
 
 interface HeaderProps {
   onAddItemClick?: () => void;
@@ -30,7 +28,6 @@ function getUserDisplayName(firstName?: string, lastName?: string): string {
 
 export default function Header({ onAddItemClick }: HeaderProps = {}) {
   const { user } = useAuth();
-  const [searchQuery, setSearchQuery] = useState("");
 
   return (
     <div className="bg-white/60 backdrop-blur-lg border-b border-slate-200/60">
@@ -46,18 +43,6 @@ export default function Header({ onAddItemClick }: HeaderProps = {}) {
           </div>
 
           <div className="flex items-center space-x-4">
-            {/* Search */}
-            <div className="relative">
-              <Input
-                type="text"
-                placeholder="Search items..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-80 pl-10 pr-4 border-slate-200 bg-white/60 focus:bg-white focus:border-purple-300"
-              />
-              <Search className="absolute left-3 top-2.5 h-5 w-5 text-slate-400" />
-            </div>
-            
             {/* Add New Item Button */}
             {onAddItemClick && (
               <Button 
