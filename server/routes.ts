@@ -337,6 +337,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get comprehensive lead report (all items for each lead regardless of date)
+  app.get('/api/lead-report/:date', isAuthenticated, async (req, res) => {
+    try {
+      const date = req.params.date;
+      if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return res.status(400).json({ message: "Invalid date format. Use YYYY-MM-DD" });
+      }
+      
+      // Get all used lead names for the meeting date
+      const usedLeads = await storage.getUsedLeadNamesForDate(date);
+      
+      // For each lead, get ALL their critical items (not just from this date)
+      const leadReports = await Promise.all(
+        usedLeads.map(async (leadName) => {
+          const allItems = await storage.getCriticalItems({ leadName });
+          return {
+            leadName,
+            items: allItems,
+            totalItems: allItems.length,
+            completed: allItems.filter(item => item.status === 'completed').length,
+            pending: allItems.filter(item => item.status !== 'completed').length,
+            highPriority: allItems.filter(item => item.criticalityLevel === 'high').length
+          };
+        })
+      );
+      
+      res.json(leadReports);
+    } catch (error) {
+      console.error("Error fetching lead report:", error);
+      res.status(500).json({ message: "Failed to fetch lead report" });
+    }
+  });
+
+  // Get all critical items (history view)
+  app.get('/api/all-items', isAuthenticated, async (req, res) => {
+    try {
+      const filters = {
+        departmentId: req.query.departmentId ? Number(req.query.departmentId) : undefined,
+        projectId: req.query.projectId ? Number(req.query.projectId) : undefined,
+        criticalityLevel: req.query.criticalityLevel as string,
+        leadName: req.query.leadName as string,
+        status: req.query.status as string,
+        search: req.query.search as string,
+      };
+      const items = await storage.getCriticalItems(filters);
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching all items:", error);
+      res.status(500).json({ message: "Failed to fetch all items" });
+    }
+  });
+
   app.delete('/api/critical-items/:id', isAuthenticated, async (req, res) => {
     try {
       const id = Number(req.params.id);
@@ -613,7 +665,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'No valid recipients found' });
       }
 
-      const result = await sendMeetingSummary(meetingDate, recipientEmails);
+      const result = await sendMeetingSummary(meetingDate, recipientEmails.join(','));
       
       if (result.success) {
         res.json({ success: true, message: 'Meeting summary sent successfully' });

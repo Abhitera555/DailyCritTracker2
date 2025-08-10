@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format } from "date-fns";
-import { FileDown, Mail, Calendar, Users, CheckCircle, Clock, AlertTriangle, ArrowLeft, CalendarIcon } from "lucide-react";
+import { FileDown, Mail, Calendar, Users, CheckCircle, Clock, AlertTriangle, ArrowLeft, CalendarIcon, BarChart3, History, List } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
 interface CriticalItem {
@@ -22,9 +22,18 @@ interface CriticalItem {
   startDate: string;
   completionDate: string | null;
   resourceRequirement: string;
-  status: 'pending' | 'in_progress' | 'completed';
-  criticality: 'low' | 'medium' | 'high';
+  status: 'pending' | 'in-progress' | 'completed' | 'on-hold';
+  criticalityLevel: 'low' | 'medium' | 'high';
   createdAt: string;
+}
+
+interface LeadReport {
+  leadName: string;
+  items: CriticalItem[];
+  totalItems: number;
+  completed: number;
+  pending: number;
+  highPriority: number;
 }
 
 interface EmailRecipient {
@@ -41,6 +50,7 @@ export default function MeetingSummary() {
   const [selectedDate, setSelectedDate] = useState(dateParam || new Date().toISOString().split('T')[0]);
   const [selectedRecipients, setSelectedRecipients] = useState<number[]>([]);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
+  const [activeView, setActiveView] = useState<'daily' | 'lead-report' | 'all-items'>('daily');
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
@@ -53,14 +63,23 @@ export default function MeetingSummary() {
     window.history.pushState({}, '', url);
     // Trigger query refetch
     queryClient.invalidateQueries({ queryKey: ['/api/meeting-summary', newDate] });
+    queryClient.invalidateQueries({ queryKey: ['/api/lead-report', newDate] });
   };
 
-  // Fetch today's critical items (only items created on this date)
+  // Fetch data based on active view
   const { data: criticalItems = [], isLoading } = useQuery({
-    queryKey: ['/api/meeting-summary', selectedDate],
+    queryKey: [activeView === 'daily' ? '/api/meeting-summary' : activeView === 'lead-report' ? '/api/lead-report' : '/api/all-items', selectedDate],
     queryFn: async () => {
-      const response = await fetch(`/api/meeting-summary/${selectedDate}`);
-      if (!response.ok) throw new Error('Failed to fetch meeting summary');
+      let endpoint = '';
+      if (activeView === 'daily') {
+        endpoint = `/api/meeting-summary/${selectedDate}`;
+      } else if (activeView === 'lead-report') {
+        endpoint = `/api/lead-report/${selectedDate}`;
+      } else {
+        endpoint = '/api/all-items';
+      }
+      const response = await fetch(endpoint);
+      if (!response.ok) throw new Error('Failed to fetch data');
       return response.json();
     },
   });
@@ -109,23 +128,27 @@ export default function MeetingSummary() {
   // Send email mutation
   const sendEmailMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest('/api/send-meeting-summary', 'POST', {
-        date: selectedDate,
-        recipientIds: selectedRecipients,
+      await apiRequest('/api/send-meeting-summary', {
+        method: 'POST',
+        body: JSON.stringify({
+          meetingDate: selectedDate,
+          recipientIds: selectedRecipients,
+        }),
+        headers: { 'Content-Type': 'application/json' },
       });
     },
     onSuccess: () => {
-      setIsEmailDialogOpen(false);
-      setSelectedRecipients([]);
       toast({
         title: "Success",
         description: "Meeting summary sent successfully",
       });
+      setIsEmailDialogOpen(false);
+      setSelectedRecipients([]);
     },
-    onError: (error: any) => {
+    onError: () => {
       toast({
         title: "Error",
-        description: error.message || "Failed to send meeting summary",
+        description: "Failed to send meeting summary",
         variant: "destructive",
       });
     },
@@ -133,293 +156,473 @@ export default function MeetingSummary() {
 
   const handleRecipientToggle = (recipientId: number, checked: boolean) => {
     if (checked) {
-      setSelectedRecipients([...selectedRecipients, recipientId]);
+      setSelectedRecipients(prev => [...prev, recipientId]);
     } else {
-      setSelectedRecipients(selectedRecipients.filter(id => id !== recipientId));
+      setSelectedRecipients(prev => prev.filter(id => id !== recipientId));
     }
   };
 
   const handleSendEmail = () => {
-    if (selectedRecipients.length === 0) {
-      toast({
-        title: "Validation Error",
-        description: "Please select at least one recipient",
-        variant: "destructive",
-      });
-      return;
-    }
     sendEmailMutation.mutate();
   };
 
-  // Group items by lead name
-  const groupedItems = criticalItems?.reduce((acc: Record<string, any[]>, item: any) => {
+  // Helper functions for badges
+  const getStatusBadge = (status: string) => {
+    const statusColors = {
+      'completed': 'bg-green-100 text-green-800 border-green-200',
+      'in-progress': 'bg-blue-100 text-blue-800 border-blue-200',
+      'pending': 'bg-yellow-100 text-yellow-800 border-yellow-200',
+      'on-hold': 'bg-red-100 text-red-800 border-red-200',
+    };
+    
+    return (
+      <Badge className={`${statusColors[status as keyof typeof statusColors] || 'bg-gray-100 text-gray-800'} border`}>
+        {status}
+      </Badge>
+    );
+  };
+
+  const getCriticalityBadge = (level: string) => {
+    const levelColors = {
+      'high': 'bg-red-100 text-red-800 border-red-200',
+      'medium': 'bg-yellow-100 text-yellow-800 border-yellow-200',
+      'low': 'bg-green-100 text-green-800 border-green-200',
+    };
+    
+    return (
+      <Badge className={`${levelColors[level as keyof typeof levelColors] || 'bg-gray-100 text-gray-800'} border`}>
+        {level}
+      </Badge>
+    );
+  };
+
+  // Group items by lead name for daily view
+  const groupedItems = activeView === 'daily' ? criticalItems.reduce((acc: Record<string, CriticalItem[]>, item: CriticalItem) => {
     if (!acc[item.leadName]) {
       acc[item.leadName] = [];
     }
     acc[item.leadName].push(item);
     return acc;
-  }, {}) || {};
+  }, {}) : {};
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'completed':
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100"><CheckCircle className="h-3 w-3 mr-1" />Completed</Badge>;
-      case 'in_progress':
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100"><Clock className="h-3 w-3 mr-1" />In Progress</Badge>;
-      default:
-        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100"><Clock className="h-3 w-3 mr-1" />Pending</Badge>;
-    }
-  };
-
-  const getCriticalityBadge = (criticality: string) => {
-    switch (criticality) {
-      case 'high':
-        return <Badge variant="destructive"><AlertTriangle className="h-3 w-3 mr-1" />High</Badge>;
-      case 'medium':
-        return <Badge className="bg-orange-100 text-orange-800 hover:bg-orange-100"><AlertTriangle className="h-3 w-3 mr-1" />Medium</Badge>;
-      default:
-        return <Badge variant="secondary"><AlertTriangle className="h-3 w-3 mr-1" />Low</Badge>;
-    }
-  };
-
+  // Calculate stats
   const totalItems = criticalItems?.length || 0;
-  const completedItems = criticalItems?.filter((item: any) => item.status === 'completed').length || 0;
-  const pendingItems = criticalItems?.filter((item: any) => item.status !== 'completed').length || 0;
+  const completedItems = activeView === 'lead-report' 
+    ? (criticalItems as LeadReport[])?.reduce((sum, lead) => sum + lead.completed, 0) || 0
+    : criticalItems?.filter((item: any) => item.status === 'completed').length || 0;
+  const pendingItems = activeView === 'lead-report'
+    ? (criticalItems as LeadReport[])?.reduce((sum, lead) => sum + lead.pending, 0) || 0
+    : criticalItems?.filter((item: any) => item.status !== 'completed').length || 0;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
-      <div className="container mx-auto px-4 py-6">
-        <div className="mb-6">
-          {/* Back Button */}
-          <div className="mb-4">
-            <Link href="/">
-              <Button 
-                variant="outline" 
-                size="lg"
-                className="bg-white hover:bg-gray-50 border-2 border-blue-300 text-blue-700 font-semibold px-6 py-3 rounded-full shadow-lg hover:shadow-xl transition-all duration-200"
+      <div className="flex">
+        {/* Sidebar */}
+        <div className="w-64 bg-white shadow-lg min-h-screen">
+          <div className="p-6">
+            <h2 className="text-xl font-bold text-gray-800 mb-6">Reports</h2>
+            <nav className="space-y-2">
+              <button
+                onClick={() => setActiveView('daily')}
+                className={`w-full flex items-center px-4 py-3 rounded-lg transition-colors ${
+                  activeView === 'daily'
+                    ? 'bg-blue-500 text-white'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
               >
-                <ArrowLeft className="mr-3 h-5 w-5" />
-                Back to Dashboard
-              </Button>
-            </Link>
-          </div>
-          
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-6">
-              <div>
-                <h1 className="text-3xl font-bold text-slate-800 flex items-center">
-                  <Calendar className="mr-3 h-8 w-8 text-blue-600" />
-                  Meeting Summary
-                </h1>
-                <p className="text-slate-600 mt-2">
-                  Daily critical items summary for {format(new Date(selectedDate), 'MMMM dd, yyyy')}
-                </p>
-              </div>
-              
-              {/* Date Picker */}
-              <div className="flex items-center space-x-3">
-                <div className="flex flex-col">
-                  <label className="text-sm font-medium text-gray-700 mb-1">Select Date</label>
-                  <div className="relative">
-                    <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <Input
-                      type="date"
-                      value={selectedDate}
-                      onChange={(e) => handleDateChange(e.target.value)}
-                      className="pl-10 bg-white border-2 border-blue-300 focus:border-blue-500 rounded-lg shadow-sm"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="flex space-x-3">
-              <Button
-                onClick={() => exportMutation.mutate()}
-                disabled={exportMutation.isPending || totalItems === 0}
-                className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700"
+                <Calendar className="h-5 w-5 mr-3" />
+                Daily Summary
+              </button>
+              <button
+                onClick={() => setActiveView('lead-report')}
+                className={`w-full flex items-center px-4 py-3 rounded-lg transition-colors ${
+                  activeView === 'lead-report'
+                    ? 'bg-blue-500 text-white'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
               >
-                <FileDown className="h-4 w-4 mr-2" />
-                {exportMutation.isPending ? "Exporting..." : "Export to Excel"}
-              </Button>
-              <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button 
-                    disabled={totalItems === 0}
-                    className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700"
-                  >
-                    <Mail className="h-4 w-4 mr-2" />
-                    Send Email
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Send Meeting Summary</DialogTitle>
-                    <DialogDescription>
-                      Send the critical items summary for {format(new Date(selectedDate), 'MMMM dd, yyyy')} to selected team members via email.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <p className="text-sm text-gray-600">
-                      Select recipients to send the meeting summary:
-                    </p>
-                    <div className="space-y-3 max-h-60 overflow-y-auto">
-                      {emailRecipients?.filter((r: EmailRecipient) => r.isActive).map((recipient: EmailRecipient) => (
-                        <div key={recipient.id} className="flex items-center space-x-3">
-                          <Checkbox
-                            id={`recipient-${recipient.id}`}
-                            checked={selectedRecipients.includes(recipient.id)}
-                            onCheckedChange={(checked) => handleRecipientToggle(recipient.id, checked as boolean)}
-                          />
-                          <label
-                            htmlFor={`recipient-${recipient.id}`}
-                            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                          >
-                            {recipient.name} ({recipient.email})
-                          </label>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="flex justify-end space-x-2 pt-4">
-                      <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>
-                        Cancel
-                      </Button>
-                      <Button
-                        onClick={handleSendEmail}
-                        disabled={sendEmailMutation.isPending || selectedRecipients.length === 0}
-                        className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700"
-                      >
-                        {sendEmailMutation.isPending ? "Sending..." : "Send Email"}
-                      </Button>
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
-          </div>
-
-          {/* Summary Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <Card className="border-0 shadow-sm bg-white/60 backdrop-blur-sm">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Total Items</p>
-                    <p className="text-2xl font-bold text-gray-900">{totalItems}</p>
-                  </div>
-                  <Users className="h-8 w-8 text-blue-500" />
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="border-0 shadow-sm bg-white/60 backdrop-blur-sm">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Completed</p>
-                    <p className="text-2xl font-bold text-green-600">{completedItems}</p>
-                  </div>
-                  <CheckCircle className="h-8 w-8 text-green-500" />
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="border-0 shadow-sm bg-white/60 backdrop-blur-sm">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Pending</p>
-                    <p className="text-2xl font-bold text-orange-600">{pendingItems}</p>
-                  </div>
-                  <Clock className="h-8 w-8 text-orange-500" />
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="border-0 shadow-sm bg-white/60 backdrop-blur-sm">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Leads</p>
-                    <p className="text-2xl font-bold text-purple-600">{Object.keys(groupedItems).length}</p>
-                  </div>
-                  <Users className="h-8 w-8 text-purple-500" />
-                </div>
-              </CardContent>
-            </Card>
+                <BarChart3 className="h-5 w-5 mr-3" />
+                Lead Report
+              </button>
+              <button
+                onClick={() => setActiveView('all-items')}
+                className={`w-full flex items-center px-4 py-3 rounded-lg transition-colors ${
+                  activeView === 'all-items'
+                    ? 'bg-blue-500 text-white'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                <List className="h-5 w-5 mr-3" />
+                All Items
+              </button>
+            </nav>
           </div>
         </div>
 
-        {/* Excel-like Grid */}
-        <Card className="border-0 shadow-lg bg-white/60 backdrop-blur-sm rounded-2xl">
-          <CardHeader className="border-b border-slate-200/60">
-            <CardTitle className="text-xl font-bold text-slate-800">Meeting Details - Excel Grid View</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
+        {/* Main Content */}
+        <div className="flex-1">
+          <div className="container mx-auto px-4 py-6">
+            <div className="mb-6">
+              {/* Back Button */}
+              <Link href="/">
+                <Button variant="outline" className="mb-4">
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Back to Dashboard
+                </Button>
+              </Link>
+              
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center space-x-6">
+                  <div>
+                    <h1 className="text-3xl font-bold text-slate-800 flex items-center">
+                      <Calendar className="mr-3 h-8 w-8 text-blue-600" />
+                      Meeting Summary
+                    </h1>
+                    <p className="text-slate-600 mt-2">
+                      {activeView === 'daily' 
+                        ? `Daily critical items summary for ${format(new Date(selectedDate), 'MMMM dd, yyyy')}`
+                        : activeView === 'lead-report'
+                        ? `Comprehensive lead report for ${format(new Date(selectedDate), 'MMMM dd, yyyy')}`
+                        : 'All critical items history'
+                      }
+                    </p>
+                  </div>
+                  
+                  {/* Date Picker */}
+                  {(activeView === 'daily' || activeView === 'lead-report') && (
+                    <div className="flex items-center space-x-3">
+                      <div className="flex flex-col">
+                        <label className="text-sm font-medium text-gray-700 mb-1">Select Date</label>
+                        <div className="relative">
+                          <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                          <Input
+                            type="date"
+                            value={selectedDate}
+                            onChange={(e) => handleDateChange(e.target.value)}
+                            className="pl-10 bg-white border-2 border-blue-300 focus:border-blue-500 rounded-lg shadow-sm"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div className="flex space-x-3">
+                  <Button
+                    onClick={() => exportMutation.mutate()}
+                    disabled={exportMutation.isPending || totalItems === 0}
+                    variant="outline"
+                    className="border-slate-300 hover:border-slate-400"
+                  >
+                    <FileDown className="h-4 w-4 mr-2" />
+                    {exportMutation.isPending ? "Exporting..." : "Export to Excel"}
+                  </Button>
+                  {activeView === 'daily' && (
+                    <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button 
+                          disabled={totalItems === 0}
+                          className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700"
+                        >
+                          <Mail className="h-4 w-4 mr-2" />
+                          Send Email
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Send Meeting Summary</DialogTitle>
+                          <DialogDescription>
+                            Send the critical items summary for {format(new Date(selectedDate), 'MMMM dd, yyyy')} to selected team members via email.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                          <p className="text-sm text-gray-600">
+                            Select recipients to send the meeting summary:
+                          </p>
+                          <div className="space-y-3 max-h-60 overflow-y-auto">
+                            {emailRecipients?.filter((r: EmailRecipient) => r.isActive).map((recipient: EmailRecipient) => (
+                              <div key={recipient.id} className="flex items-center space-x-3">
+                                <Checkbox
+                                  id={`recipient-${recipient.id}`}
+                                  checked={selectedRecipients.includes(recipient.id)}
+                                  onCheckedChange={(checked) => handleRecipientToggle(recipient.id, checked as boolean)}
+                                />
+                                <label
+                                  htmlFor={`recipient-${recipient.id}`}
+                                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                >
+                                  {recipient.name} ({recipient.email})
+                                </label>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="flex justify-end space-x-2 pt-4">
+                            <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>
+                              Cancel
+                            </Button>
+                            <Button
+                              onClick={handleSendEmail}
+                              disabled={sendEmailMutation.isPending || selectedRecipients.length === 0}
+                              className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700"
+                            >
+                              {sendEmailMutation.isPending ? "Sending..." : "Send Email"}
+                            </Button>
+                          </div>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                  )}
+                </div>
+              </div>
+
+              {/* Summary Stats */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <Card className="border-0 shadow-sm bg-white/60 backdrop-blur-sm">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Total Items</p>
+                        <p className="text-2xl font-bold text-gray-900">{totalItems}</p>
+                      </div>
+                      <Users className="h-8 w-8 text-blue-500" />
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className="border-0 shadow-sm bg-white/60 backdrop-blur-sm">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Completed</p>
+                        <p className="text-2xl font-bold text-green-600">{completedItems}</p>
+                      </div>
+                      <CheckCircle className="h-8 w-8 text-green-500" />
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className="border-0 shadow-sm bg-white/60 backdrop-blur-sm">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Pending</p>
+                        <p className="text-2xl font-bold text-orange-600">{pendingItems}</p>
+                      </div>
+                      <Clock className="h-8 w-8 text-orange-500" />
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className="border-0 shadow-sm bg-white/60 backdrop-blur-sm">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">
+                          {activeView === 'daily' ? 'Leads' : activeView === 'lead-report' ? 'Leads' : 'Items'}
+                        </p>
+                        <p className="text-2xl font-bold text-purple-600">
+                          {activeView === 'daily' ? Object.keys(groupedItems).length : 
+                           activeView === 'lead-report' ? criticalItems.length : 
+                           totalItems}
+                        </p>
+                      </div>
+                      <BarChart3 className="h-8 w-8 text-purple-500" />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+
+            {/* Data display */}
             {isLoading ? (
-              <div className="text-center py-12 text-gray-500">Loading meeting summary...</div>
-            ) : totalItems === 0 ? (
-              <div className="text-center py-12">
-                <Calendar className="h-16 w-16 mx-auto text-gray-400 mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No Items for Today</h3>
-                <p className="text-gray-600">No critical items found for the selected date.</p>
+              <div className="text-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                <p className="mt-2 text-slate-600">Loading data...</p>
               </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-slate-50 border-b">
-                    <tr>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Lead Name</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Critical Items</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Project Name</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">What is Done</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">What is Pending</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Start Date</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Completion Date</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Resource Requirement</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Status</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Priority</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {Object.entries(groupedItems).map(([leadName, items]) => 
-                      (items as CriticalItem[]).map((item: CriticalItem, index: number) => (
-                        <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                          <td className="px-4 py-3 text-sm font-medium text-gray-900 border-r">
-                            {index === 0 ? leadName : ''}
-                          </td>
-                          <td className="px-4 py-3 text-sm text-gray-900 border-r">
-                            {item.description}
-                          </td>
-                          <td className="px-4 py-3 text-sm text-gray-900 border-r">
-                            {item.projectName}
-                          </td>
-                          <td className="px-4 py-3 text-sm text-gray-900 border-r">
-                            {item.whatIsDone}
-                          </td>
-                          <td className="px-4 py-3 text-sm text-gray-900 border-r">
-                            {item.whatIsPending}
-                          </td>
-                          <td className="px-4 py-3 text-sm text-gray-900 border-r">
-                            {format(new Date(item.startDate), 'MMM dd, yyyy')}
-                          </td>
-                          <td className="px-4 py-3 text-sm text-gray-900 border-r">
-                            {item.completionDate ? format(new Date(item.completionDate), 'MMM dd, yyyy') : '-'}
-                          </td>
-                          <td className="px-4 py-3 text-sm text-gray-900 border-r">
-                            {item.resourceRequirement}
-                          </td>
-                          <td className="px-4 py-3 text-sm border-r">
-                            {getStatusBadge(item.status)}
-                          </td>
-                          <td className="px-4 py-3 text-sm">
-                            {getCriticalityBadge(item.criticality)}
-                          </td>
+            ) : criticalItems.length === 0 ? (
+              <Card>
+                <CardContent className="text-center py-12">
+                  <AlertTriangle className="h-12 w-12 text-amber-500 mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold text-slate-700 mb-2">No Data Available</h3>
+                  <p className="text-slate-500">
+                    {activeView === 'daily' 
+                      ? `No critical items were created for ${format(new Date(selectedDate), 'MMMM dd, yyyy')}`
+                      : activeView === 'lead-report'
+                      ? `No leads have critical items for ${format(new Date(selectedDate), 'MMMM dd, yyyy')}`
+                      : 'No critical items found'
+                    }
+                  </p>
+                </CardContent>
+              </Card>
+            ) : activeView === 'lead-report' ? (
+              // Lead Report View
+              <div className="space-y-4">
+                {(criticalItems as LeadReport[]).map((leadReport: LeadReport) => (
+                  <Card key={leadReport.leadName} className="shadow-sm">
+                    <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b">
+                      <div className="flex justify-between items-center">
+                        <CardTitle className="text-xl text-blue-900 flex items-center">
+                          <Users className="h-6 w-6 mr-2" />
+                          {leadReport.leadName}
+                        </CardTitle>
+                        <div className="flex space-x-4">
+                          <div className="text-center">
+                            <div className="text-2xl font-bold text-green-600">{leadReport.completed}</div>
+                            <div className="text-sm text-gray-500">Completed</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="text-2xl font-bold text-amber-600">{leadReport.pending}</div>
+                            <div className="text-sm text-gray-500">Pending</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="text-2xl font-bold text-red-600">{leadReport.highPriority}</div>
+                            <div className="text-sm text-gray-500">High Priority</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="text-2xl font-bold text-blue-600">{leadReport.totalItems}</div>
+                            <div className="text-sm text-gray-500">Total Items</div>
+                          </div>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                      <div className="overflow-x-auto">
+                        <table className="min-w-full">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Description</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Project</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Status</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Priority</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Created</th>
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white divide-y divide-gray-200">
+                            {leadReport.items.map((item: CriticalItem) => (
+                              <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                                <td className="px-4 py-3 text-sm text-gray-900">{item.description}</td>
+                                <td className="px-4 py-3 text-sm text-gray-900">{item.projectName}</td>
+                                <td className="px-4 py-3 text-sm">{getStatusBadge(item.status)}</td>
+                                <td className="px-4 py-3 text-sm">{getCriticalityBadge(item.criticalityLevel)}</td>
+                                <td className="px-4 py-3 text-sm text-gray-900">
+                                  {format(new Date(item.createdAt), 'MMM dd, yyyy')}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : activeView === 'all-items' ? (
+              // All Items View
+              <Card>
+                <CardHeader className="bg-gradient-to-r from-slate-50 to-gray-50 border-b">
+                  <CardTitle className="text-xl text-gray-900 flex items-center">
+                    <List className="h-6 w-6 mr-2" />
+                    All Critical Items History
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Lead</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Description</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Project</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Status</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Priority</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Created</th>
                         </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {(criticalItems as CriticalItem[]).map((item: CriticalItem) => (
+                          <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                            <td className="px-4 py-3 text-sm font-medium text-gray-900">{item.leadName}</td>
+                            <td className="px-4 py-3 text-sm text-gray-900">{item.description}</td>
+                            <td className="px-4 py-3 text-sm text-gray-900">{item.projectName}</td>
+                            <td className="px-4 py-3 text-sm">{getStatusBadge(item.status)}</td>
+                            <td className="px-4 py-3 text-sm">{getCriticalityBadge(item.criticalityLevel)}</td>
+                            <td className="px-4 py-3 text-sm text-gray-900">
+                              {format(new Date(item.createdAt), 'MMM dd, yyyy')}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              // Daily Summary View (existing)
+              <Card>
+                <CardHeader className="bg-gradient-to-r from-slate-50 to-gray-50 border-b">
+                  <CardTitle className="text-xl text-gray-900 flex items-center">
+                    <Calendar className="h-6 w-6 mr-2" />
+                    Critical Items Summary - {format(new Date(selectedDate), 'MMMM dd, yyyy')}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full">
+                      <thead className="bg-gradient-to-r from-blue-50 to-indigo-50">
+                        <tr>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Lead Name</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Critical Item</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Project</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">What is Done</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">What is Pending</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Start Date</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Completion Date</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Resource Requirement</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider border-r">Status</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Priority</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {Object.entries(groupedItems).map(([leadName, items]) => 
+                          (items as CriticalItem[]).map((item: CriticalItem, index: number) => (
+                            <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                              <td className="px-4 py-3 text-sm font-medium text-gray-900 border-r">
+                                {index === 0 ? leadName : ''}
+                              </td>
+                              <td className="px-4 py-3 text-sm text-gray-900 border-r">
+                                {item.description}
+                              </td>
+                              <td className="px-4 py-3 text-sm text-gray-900 border-r">
+                                {item.projectName}
+                              </td>
+                              <td className="px-4 py-3 text-sm text-gray-900 border-r">
+                                {item.whatIsDone}
+                              </td>
+                              <td className="px-4 py-3 text-sm text-gray-900 border-r">
+                                {item.whatIsPending}
+                              </td>
+                              <td className="px-4 py-3 text-sm text-gray-900 border-r">
+                                {format(new Date(item.startDate), 'MMM dd, yyyy')}
+                              </td>
+                              <td className="px-4 py-3 text-sm text-gray-900 border-r">
+                                {item.completionDate ? format(new Date(item.completionDate), 'MMM dd, yyyy') : '-'}
+                              </td>
+                              <td className="px-4 py-3 text-sm text-gray-900 border-r">
+                                {item.resourceRequirement}
+                              </td>
+                              <td className="px-4 py-3 text-sm border-r">
+                                {getStatusBadge(item.status)}
+                              </td>
+                              <td className="px-4 py-3 text-sm">
+                                {getCriticalityBadge(item.criticalityLevel)}
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
   );
