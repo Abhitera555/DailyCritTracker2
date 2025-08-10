@@ -180,14 +180,23 @@ export function setupCustomAuth(app: Express) {
         return res.status(400).json({ message: "Invalid OTP" });
       }
 
-      // Create user
-      const user = await storage.createUserWithPassword({
-        email: pending.email,
-        password: pending.password,
-        firstName: pending.firstName,
-        lastName: pending.lastName,
-        isVerified: true
-      });
+      // Check if user already exists (from previous incomplete registration)
+      const existingUser = await storage.getUserByEmail(pending.email);
+      let user;
+      
+      if (existingUser) {
+        // Update existing user with password and verified status
+        user = await storage.updateUserPasswordAndVerification(existingUser.id, pending.password, true);
+      } else {
+        // Create new user
+        user = await storage.createUserWithPassword({
+          email: pending.email,
+          password: pending.password,
+          firstName: pending.firstName,
+          lastName: pending.lastName,
+          isVerified: true
+        });
+      }
 
       // Clean up
       pendingRegistrations.delete(email);

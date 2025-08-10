@@ -130,6 +130,24 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async updateUserVerification(userId: string, isVerified: boolean): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ isVerified, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async updateUserPasswordAndVerification(userId: string, password: string, isVerified: boolean): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ password, isVerified, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
   async upsertUser(userData: UpsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
