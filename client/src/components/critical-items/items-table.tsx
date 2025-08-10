@@ -30,6 +30,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { CriticalItemWithProject } from "@shared/schema";
 import { CRITICALITY_LEVELS, STATUS_OPTIONS } from "@/types";
 import AddEditModal from "@/components/critical-items/add-edit-modal";
+import { UserDisplay } from "@/components/ui/user-display";
 
 interface ItemsTableProps {
   title: string;
@@ -294,24 +295,21 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           <div className="flex flex-col">
-                            <span className="font-medium">{formatDate(item.createdAt)}</span>
+                            <span className="font-medium">{formatDate(item.createdAt ? item.createdAt.toString() : null)}</span>
                             <span className="text-xs text-gray-500">{item.createdAt ? new Date(item.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          <div className="flex items-center">
-                            <Avatar className="h-6 w-6 mr-2">
-                              <AvatarFallback className="text-xs bg-blue-100 text-blue-800">
-                                {item.createdBy ? item.createdBy.substring(0, 2).toUpperCase() : '?'}
-                              </AvatarFallback>
-                            </Avatar>
-                            <span className="text-sm text-gray-700">{item.createdBy || 'Unknown'}</span>
-                          </div>
+                          <UserDisplay userId={item.createdBy} />
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           <div className="flex flex-col">
-                            <span className="font-medium">{formatDate(item.updatedAt)}</span>
-                            <span className="text-xs text-gray-500">{item.updatedBy ? `by ${item.updatedBy}` : ''}</span>
+                            <span className="font-medium">{formatDate(item.updatedAt ? item.updatedAt.toString() : null)}</span>
+                            {item.updatedBy && (
+                              <div className="text-xs text-gray-500 mt-1">
+                                <UserDisplay userId={item.updatedBy} showAvatar={false} className="text-xs" />
+                              </div>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap text-sm font-medium">
