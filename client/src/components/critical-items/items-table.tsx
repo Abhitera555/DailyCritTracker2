@@ -305,6 +305,7 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
                         <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           <div className="flex flex-col">
                             <span className="font-medium">{formatDate(item.updatedAt ? item.updatedAt.toString() : null)}</span>
+                            <span className="text-xs text-gray-500">{item.updatedAt ? new Date(item.updatedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
                             {item.updatedBy && (
                               <div className="text-xs text-gray-500 mt-1">
                                 <UserDisplay userId={item.updatedBy} showAvatar={false} className="text-xs" />
