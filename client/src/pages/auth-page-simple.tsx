@@ -35,12 +35,32 @@ export default function AuthPage() {
   // Registration mutation
   const registerMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/auth/register", {
-        email: regEmail,
-        password: regPassword,
-        firstName: regFirstName,
-        lastName: regLastName
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json" 
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          email: regEmail,
+          password: regPassword,
+          firstName: regFirstName,
+          lastName: regLastName
+        }),
       });
+
+      if (!res.ok) {
+        const errorText = await res.text();
+        let errorMessage;
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || "Registration failed";
+        } catch {
+          errorMessage = errorText || "Registration failed";
+        }
+        throw new Error(errorMessage);
+      }
+
       return await res.json();
     },
     onSuccess: (data) => {
@@ -62,10 +82,30 @@ export default function AuthPage() {
         throw new Error("Invalid OTP. Please use: 12345");
       }
       
-      const res = await apiRequest("POST", "/api/auth/verify-registration", {
-        email: regEmail,
-        otp: regOtp
+      const res = await fetch("/api/auth/verify-registration", {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json" 
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          email: regEmail,
+          otp: regOtp
+        }),
       });
+
+      if (!res.ok) {
+        const errorText = await res.text();
+        let errorMessage;
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || "Verification failed";
+        } catch {
+          errorMessage = errorText || "Verification failed";
+        }
+        throw new Error(errorMessage);
+      }
+
       return await res.json();
     },
     onSuccess: (data) => {
@@ -91,6 +131,8 @@ export default function AuthPage() {
   // Direct login mutation (no OTP)
   const loginMutation = useMutation({
     mutationFn: async () => {
+      console.log('Frontend login attempt:', { email: loginEmail, password: loginPassword ? '***' : 'empty' });
+      
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { 
@@ -103,8 +145,11 @@ export default function AuthPage() {
         }),
       });
 
+      console.log('Login response status:', res.status);
+
       if (!res.ok) {
         const errorText = await res.text();
+        console.log('Login error response:', errorText);
         let errorMessage;
         try {
           const errorData = JSON.parse(errorText);
@@ -115,7 +160,9 @@ export default function AuthPage() {
         throw new Error(errorMessage);
       }
 
-      return await res.json();
+      const data = await res.json();
+      console.log('Login success response:', data);
+      return data;
     },
     onSuccess: (data) => {
       // Direct login successful, refresh auth state
@@ -135,9 +182,29 @@ export default function AuthPage() {
   // Resend registration OTP mutation
   const resendRegOtpMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/auth/resend-registration-otp", {
-        email: regEmail
+      const res = await fetch("/api/auth/resend-registration-otp", {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json" 
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          email: regEmail
+        }),
       });
+
+      if (!res.ok) {
+        const errorText = await res.text();
+        let errorMessage;
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || "Failed to resend OTP";
+        } catch {
+          errorMessage = errorText || "Failed to resend OTP";
+        }
+        throw new Error(errorMessage);
+      }
+
       return await res.json();
     },
     onSuccess: (data) => {
