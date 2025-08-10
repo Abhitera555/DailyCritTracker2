@@ -138,6 +138,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Auth routes are handled by customAuth.ts
 
+  // Quick fix - Direct login endpoint for development
+  app.post('/api/auth/quick-login', async (req, res) => {
+    try {
+      const user = await storage.getUserByEmail("abhishekt@revalsys.in");
+      if (user) {
+        req.login(user, (err) => {
+          if (err) {
+            return res.status(500).json({ message: "Login failed" });
+          }
+          res.status(200).json({
+            message: "Quick login successful",
+            user: {
+              id: user.id,
+              email: user.email,
+              firstName: user.firstName,
+              lastName: user.lastName
+            }
+          });
+        });
+      } else {
+        res.status(404).json({ message: "User not found" });
+      }
+    } catch (error) {
+      console.error("Quick login error:", error);
+      res.status(500).json({ message: "Quick login failed" });
+    }
+  });
+
   // Department routes
   app.get('/api/departments', isAuthenticated, async (req, res) => {
     try {

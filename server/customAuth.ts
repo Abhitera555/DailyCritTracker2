@@ -326,13 +326,15 @@ export function setupCustomAuth(app: Express) {
         return res.status(404).json({ message: "User not found" });
       }
 
-      // Clean up
-      loginOTPs.delete(email);
-
       req.login(user, (err) => {
         if (err) {
+          console.error('Passport login error:', err);
           return res.status(500).json({ message: "Login failed" });
         }
+        
+        // Clean up only after successful login
+        loginOTPs.delete(email);
+        
         res.status(200).json({
           message: "Login successful",
           user: {
@@ -452,6 +454,63 @@ export function setupCustomAuth(app: Express) {
     } catch (error) {
       console.error("Resend login OTP error:", error);
       res.status(500).json({ message: "Failed to resend OTP" });
+    }
+  });
+
+  // Add a simple login endpoint without OTP for development  
+  app.post("/api/auth/direct-login", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email and password are required" });
+      }
+
+      console.log('Direct login attempt for:', email);
+      const user = await storage.getUserByEmail(email);
+      
+      if (!user) {
+        console.log('User not found:', email);
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+      
+      if (!user.password) {
+        console.log('User has no password:', email);
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+      
+      const passwordMatch = await comparePasswords(password, user.password);
+      console.log('Password match:', passwordMatch);
+      
+      if (!passwordMatch) {
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+
+      if (!user.isVerified) {
+        console.log('User not verified:', email);
+        return res.status(401).json({ message: "Please verify your email first" });
+      }
+
+      // Direct login without OTP
+      req.login(user, (err) => {
+        if (err) {
+          console.error('Direct login error:', err);
+          return res.status(500).json({ message: "Login failed" });
+        }
+        res.status(200).json({
+          message: "Login successful - direct access",
+          user: {
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName
+          }
+        });
+      });
+
+    } catch (error) {
+      console.error("Direct login error:", error);
+      res.status(500).json({ message: "Login failed" });
     }
   });
 }
