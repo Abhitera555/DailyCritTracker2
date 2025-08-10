@@ -131,13 +131,9 @@ export default function MeetingSummary() {
   // Send email mutation
   const sendEmailMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest('/api/send-meeting-summary', {
-        method: 'POST',
-        body: JSON.stringify({
-          meetingDate: selectedDate,
-          recipientIds: selectedRecipients,
-        }),
-        headers: { 'Content-Type': 'application/json' },
+      return apiRequest('/api/send-meeting-summary', 'POST', {
+        meetingDate: selectedDate,
+        recipientIds: selectedRecipients,
       });
     },
     onSuccess: () => {
@@ -172,9 +168,7 @@ export default function MeetingSummary() {
   // Delete critical item mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest(`/api/critical-items/${id}`, {
-        method: 'DELETE',
-      });
+      return apiRequest(`/api/critical-items/${id}`, 'DELETE');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/all-items'] });
@@ -203,9 +197,10 @@ export default function MeetingSummary() {
     }
   };
 
-  const handleEditSuccess = () => {
+  const handleCloseEditModal = () => {
     setIsEditModalOpen(false);
     setEditingItem(null);
+    // Refresh the data
     queryClient.invalidateQueries({ queryKey: ['/api/all-items'] });
   };
 
@@ -296,7 +291,7 @@ export default function MeetingSummary() {
                 }`}
               >
                 <List className="h-5 w-5 mr-3" />
-                All Items
+                Critical Item List
               </button>
             </nav>
           </div>
@@ -326,7 +321,7 @@ export default function MeetingSummary() {
                         ? `Daily critical items summary for ${format(new Date(selectedDate), 'MMMM dd, yyyy')}`
                         : activeView === 'lead-report'
                         ? `Comprehensive lead report for ${format(new Date(selectedDate), 'MMMM dd, yyyy')}`
-                        : 'All critical items history'
+                        : 'Complete list of all critical items with creation dates'
                       }
                     </p>
                   </div>
@@ -488,7 +483,7 @@ export default function MeetingSummary() {
                       ? `No critical items were created for ${format(new Date(selectedDate), 'MMMM dd, yyyy')}`
                       : activeView === 'lead-report'
                       ? `No leads have critical items for ${format(new Date(selectedDate), 'MMMM dd, yyyy')}`
-                      : 'No critical items found'
+                      : 'No critical items have been created yet'
                     }
                   </p>
                 </CardContent>
@@ -562,10 +557,10 @@ export default function MeetingSummary() {
                   <div className="flex justify-between items-center">
                     <CardTitle className="text-xl text-gray-900 flex items-center">
                       <List className="h-6 w-6 mr-2" />
-                      All Critical Items History ({totalItems} Total)
+                      Critical Item List ({totalItems} Total Items)
                     </CardTitle>
                     <div className="text-sm text-gray-500">
-                      Showing all {totalItems} critical items • {completedItems} completed • {pendingItems} pending
+                      Complete history • {completedItems} completed • {pendingItems} pending • All dates included
                     </div>
                   </div>
                 </CardHeader>
@@ -574,14 +569,14 @@ export default function MeetingSummary() {
                     <table className="min-w-full">
                       <thead className="bg-gray-50">
                         <tr>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Lead</th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Description</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Lead Name</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Critical Item</th>
                           <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Project</th>
                           <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">What's Done</th>
                           <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">What's Pending</th>
                           <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Status</th>
                           <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Priority</th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Created</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Date Added by Lead</th>
                           <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
                         </tr>
                       </thead>
@@ -608,7 +603,10 @@ export default function MeetingSummary() {
                             <td className="px-4 py-3 text-sm">{getStatusBadge(item.status)}</td>
                             <td className="px-4 py-3 text-sm">{getCriticalityBadge(item.criticalityLevel)}</td>
                             <td className="px-4 py-3 text-sm text-gray-900">
-                              {format(new Date(item.createdAt), 'MMM dd, yyyy')}
+                              <div className="flex flex-col">
+                                <span className="font-medium">{format(new Date(item.createdAt), 'MMM dd, yyyy')}</span>
+                                <span className="text-xs text-gray-500">{format(new Date(item.createdAt), 'h:mm a')}</span>
+                              </div>
                             </td>
                             <td className="px-4 py-3 text-sm">
                               <div className="flex space-x-1">
@@ -714,15 +712,12 @@ export default function MeetingSummary() {
       </div>
       
       {/* Edit Modal */}
-      {isEditModalOpen && editingItem && (
-        <ImprovedAddEditModal
-          open={isEditModalOpen}
-          onOpenChange={setIsEditModalOpen}
-          item={editingItem}
-          meetingDate={selectedDate}
-          onSuccess={handleEditSuccess}
-        />
-      )}
+      <ImprovedAddEditModal
+        isOpen={isEditModalOpen}
+        onClose={handleCloseEditModal}
+        item={editingItem}
+        selectedDate={selectedDate}
+      />
     </div>
   );
 }
