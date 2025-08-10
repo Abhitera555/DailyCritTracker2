@@ -258,7 +258,7 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
                         <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           <div className="flex flex-col">
                             <span className="font-medium">{formatDate(item.createdAt)}</span>
-                            <span className="text-xs text-gray-500">{item.createdAt ? new Date(item.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
+                            <span className="text-xs text-gray-500">{item.createdAt ? new Date(item.createdAt.toString()).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap text-sm font-medium">

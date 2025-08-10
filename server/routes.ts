@@ -746,6 +746,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Catch-all handler for SPA routing (must be last)
+  app.get('*', (req, res, next) => {
+    // Skip API routes
+    if (req.path.startsWith('/api/')) {
+      return next();
+    }
+    // For production, serve index.html for all non-API routes
+    if (process.env.NODE_ENV === 'production') {
+      res.sendFile('index.html', { root: './dist' });
+    } else {
+      next();
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
