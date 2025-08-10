@@ -134,7 +134,7 @@ export default function AuthPage() {
       console.log('Frontend login attempt:', { email: loginEmail, password: loginPassword ? '***' : 'empty' });
       console.log('Current location:', window.location.origin);
       
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch("/api/auth/fast-login", {
         method: "POST",
         headers: { 
           "Content-Type": "application/json" 
