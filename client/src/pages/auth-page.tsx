@@ -28,8 +28,6 @@ export default function AuthPage() {
   // Login states
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
-  const [loginOtp, setLoginOtp] = useState("");
-  const [showLoginOtp, setShowLoginOtp] = useState(false);
   
   // Error states
   const [error, setError] = useState("");
@@ -80,7 +78,7 @@ export default function AuthPage() {
     },
   });
 
-  // Login mutation
+  // Direct login mutation (no OTP)
   const loginMutation = useMutation({
     mutationFn: async () => {
       const res = await apiRequest("POST", "/api/auth/login", {
@@ -90,36 +88,13 @@ export default function AuthPage() {
       return await res.json();
     },
     onSuccess: (data) => {
-      setSuccess(data.message);
-      setShowLoginOtp(true);
-      setError("");
+      // Direct login successful, refresh auth state
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      window.location.href = "/";
     },
     onError: (error: any) => {
       setError(error.message || "Login failed");
       setSuccess("");
-    },
-  });
-
-  // Login verification mutation
-  const verifyLoginMutation = useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/auth/verify-login", {
-        email: loginEmail,
-        otp: loginOtp
-      });
-      return await res.json();
-    },
-    onSuccess: (data) => {
-      toast({
-        title: "Success", 
-        description: data.message,
-      });
-      // Refresh auth state
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      // User is now logged in, will redirect automatically
-    },
-    onError: (error: any) => {
-      setError(error.message || "Login verification failed");
     },
   });
 
@@ -142,23 +117,7 @@ export default function AuthPage() {
     },
   });
 
-  const resendLoginOtpMutation = useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/auth/resend-login-otp", {
-        email: loginEmail
-      });
-      return await res.json();
-    },
-    onSuccess: (data) => {
-      toast({
-        title: "OTP Sent",
-        description: data.message,
-      });
-    },
-    onError: (error: any) => {
-      setError(error.message || "Failed to resend OTP");
-    },
-  });
+
 
   // Redirect if already authenticated
   if (!isLoading && isAuthenticated) {

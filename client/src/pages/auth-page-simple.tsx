@@ -1,0 +1,446 @@
+import { useState } from "react";
+import { Redirect } from "wouter";
+import { useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { User, Mail, Lock, Building, Loader2 } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+export default function AuthPage() {
+  const { isAuthenticated, isLoading } = useAuth();
+  const { toast } = useToast();
+  
+  // Registration states
+  const [regEmail, setRegEmail] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [regFirstName, setRegFirstName] = useState("");
+  const [regLastName, setRegLastName] = useState("");
+  const [regOtp, setRegOtp] = useState("");
+  const [showRegOtp, setShowRegOtp] = useState(false);
+  
+  // Login states
+  const [loginEmail, setLoginEmail] = useState("abhishekt@revalsys.in");
+  const [loginPassword, setLoginPassword] = useState("Abhi@hr123");
+  
+  // Error states
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  // Registration mutation
+  const registerMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/auth/register", {
+        email: regEmail,
+        password: regPassword,
+        firstName: regFirstName,
+        lastName: regLastName
+      });
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      setSuccess(data.message);
+      setShowRegOtp(true);
+      setError("");
+    },
+    onError: (error: any) => {
+      setError(error.message || "Registration failed");
+      setSuccess("");
+    },
+  });
+
+  // Registration verification mutation
+  const verifyRegMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/auth/verify", {
+        email: regEmail,
+        otp: regOtp
+      });
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Success",
+        description: "Registration completed successfully!",
+      });
+      // Reset form
+      setRegEmail("");
+      setRegPassword("");
+      setRegFirstName("");
+      setRegLastName("");
+      setRegOtp("");
+      setShowRegOtp(false);
+      setError("");
+      setSuccess("");
+    },
+    onError: (error: any) => {
+      setError(error.message || "Verification failed");
+    },
+  });
+
+  // Direct login mutation (no OTP)
+  const loginMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/auth/login", {
+        email: loginEmail,
+        password: loginPassword
+      });
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      // Direct login successful, refresh auth state
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      window.location.href = "/";
+    },
+    onError: (error: any) => {
+      setError(error.message || "Login failed");
+      setSuccess("");
+    },
+  });
+
+  // Resend registration OTP mutation
+  const resendRegOtpMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/auth/resend-registration-otp", {
+        email: regEmail
+      });
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "OTP Sent",
+        description: data.message,
+      });
+    },
+    onError: (error: any) => {
+      setError(error.message || "Failed to resend OTP");
+    },
+  });
+
+  // Redirect if already authenticated
+  if (!isLoading && isAuthenticated) {
+    return <Redirect to="/" />;
+  }
+
+  const handleRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!regEmail || !regPassword || !regFirstName) {
+      setError("Please fill in all required fields");
+      return;
+    }
+    setError("");
+    registerMutation.mutate();
+  };
+
+  const handleVerifyRegistration = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!regOtp) {
+      setError("Verification code is required");
+      return;
+    }
+    setError("");
+    verifyRegMutation.mutate();
+  };
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!loginEmail || !loginPassword) {
+      setError("Email and password are required");
+      return;
+    }
+    setError("");
+    loginMutation.mutate();
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+      <div className="w-full max-w-6xl grid md:grid-cols-2 gap-8 items-center">
+        {/* Left side - Hero */}
+        <div className="text-center md:text-left space-y-6">
+          <div className="space-y-4">
+            <Building className="h-16 w-16 text-blue-600 mx-auto md:mx-0" />
+            <h1 className="text-4xl md:text-5xl font-bold text-gray-900">
+              Daily Critical Items Tracker
+            </h1>
+            <p className="text-lg text-gray-600">
+              Streamline your team's critical task management with our comprehensive tracking system. 
+              Monitor project milestones, manage deadlines, and ensure nothing falls through the cracks.
+            </p>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+              <span>Real-time Tracking</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+              <span>Team Collaboration</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+              <span>Meeting Summaries</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+              <span>Email Notifications</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right side - Auth Forms */}
+        <Card className="w-full max-w-md mx-auto">
+          <CardHeader className="text-center">
+            <CardTitle>Welcome</CardTitle>
+            <CardDescription>Sign in to your account or create a new one</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Tabs defaultValue="login" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="login">Sign In</TabsTrigger>
+                <TabsTrigger value="register">Create Account</TabsTrigger>
+              </TabsList>
+              
+              {/* Login Tab */}
+              <TabsContent value="login" className="space-y-4">
+                <form onSubmit={handleLogin} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="login-email">Email</Label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                      <Input
+                        id="login-email"
+                        type="email"
+                        placeholder="Enter your email"
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        className="pl-10"
+                        disabled={loginMutation.isPending}
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="login-password">Password</Label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                      <Input
+                        id="login-password"
+                        type="password"
+                        placeholder="Enter your password"
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        className="pl-10"
+                        disabled={loginMutation.isPending}
+                      />
+                    </div>
+                  </div>
+                  
+                  <Button 
+                    type="submit" 
+                    className="w-full"
+                    disabled={loginMutation.isPending}
+                  >
+                    {loginMutation.isPending ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Signing In...
+                      </>
+                    ) : (
+                      "Sign In"
+                    )}
+                  </Button>
+                </form>
+              </TabsContent>
+              
+              {/* Register Tab */}
+              <TabsContent value="register" className="space-y-4">
+                {!showRegOtp ? (
+                  <form onSubmit={handleRegister} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="reg-firstname">First Name *</Label>
+                        <div className="relative">
+                          <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                          <Input
+                            id="reg-firstname"
+                            type="text"
+                            placeholder="First name"
+                            value={regFirstName}
+                            onChange={(e) => setRegFirstName(e.target.value)}
+                            className="pl-10"
+                            disabled={registerMutation.isPending}
+                          />
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="reg-lastname">Last Name</Label>
+                        <Input
+                          id="reg-lastname"
+                          type="text"
+                          placeholder="Last name"
+                          value={regLastName}
+                          onChange={(e) => setRegLastName(e.target.value)}
+                          disabled={registerMutation.isPending}
+                        />
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="reg-email">Email *</Label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                        <Input
+                          id="reg-email"
+                          type="email"
+                          placeholder="Enter your email"
+                          value={regEmail}
+                          onChange={(e) => setRegEmail(e.target.value)}
+                          className="pl-10"
+                          disabled={registerMutation.isPending}
+                        />
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="reg-password">Password *</Label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                        <Input
+                          id="reg-password"
+                          type="password"
+                          placeholder="Create a password"
+                          value={regPassword}
+                          onChange={(e) => setRegPassword(e.target.value)}
+                          className="pl-10"
+                          disabled={registerMutation.isPending}
+                        />
+                      </div>
+                    </div>
+                    
+                    <Button 
+                      type="submit" 
+                      className="w-full"
+                      disabled={registerMutation.isPending}
+                    >
+                      {registerMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Creating Account...
+                        </>
+                      ) : (
+                        "Create Account"
+                      )}
+                    </Button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleVerifyRegistration} className="space-y-4">
+                    <div className="text-center space-y-2">
+                      <Mail className="mx-auto h-12 w-12 text-green-600" />
+                      <h3 className="text-lg font-semibold">Verify Your Email</h3>
+                      <p className="text-sm text-gray-600">
+                        We've sent a verification code to {regEmail}
+                      </p>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="reg-otp">Verification Code</Label>
+                      <Input
+                        id="reg-otp"
+                        type="text"
+                        placeholder="Enter 6-digit code"
+                        value={regOtp}
+                        onChange={(e) => setRegOtp(e.target.value)}
+                        className="text-center text-lg tracking-widest"
+                        maxLength={6}
+                        disabled={verifyRegMutation.isPending}
+                      />
+                    </div>
+                    
+                    <Button 
+                      type="submit" 
+                      className="w-full"
+                      disabled={verifyRegMutation.isPending}
+                    >
+                      {verifyRegMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Verifying...
+                        </>
+                      ) : (
+                        "Verify & Complete Registration"
+                      )}
+                    </Button>
+                    
+                    <div className="text-center">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => resendRegOtpMutation.mutate()}
+                        disabled={resendRegOtpMutation.isPending}
+                        className="text-sm"
+                      >
+                        Resend Code
+                      </Button>
+                    </div>
+                  </form>
+                )}
+              </TabsContent>
+            </Tabs>
+            
+            {/* Error/Success Messages */}
+            {error && (
+              <Alert className="mt-4 border-red-200 bg-red-50">
+                <AlertDescription className="text-red-800">
+                  {error}
+                </AlertDescription>
+              </Alert>
+            )}
+            
+            {success && (
+              <Alert className="mt-4 border-green-200 bg-green-50">
+                <AlertDescription className="text-green-800">
+                  {success}
+                </AlertDescription>
+              </Alert>
+            )}
+            
+            {/* Quick Login Button for Development */}
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full mt-4"
+              onClick={async () => {
+                try {
+                  const res = await fetch('/api/auth/quick-login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({})
+                  });
+                  if (res.ok) {
+                    // Force refresh auth state
+                    await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+                    window.location.href = '/';
+                  } else {
+                    setError('Quick login failed');
+                  }
+                } catch (error) {
+                  setError('Quick login failed');
+                }
+              }}
+            >
+              Quick Login (Development)
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

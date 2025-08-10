@@ -10,7 +10,7 @@ import CriticalItems from "@/pages/critical-items";
 import History from "@/pages/history";
 import Masters from "@/pages/masters";
 import MeetingSummary from "@/pages/meeting-summary";
-import AuthPage from "@/pages/auth-page";
+import AuthPage from "@/pages/auth-page-simple";
 import NotFound from "@/pages/not-found";
 
 function Router() {

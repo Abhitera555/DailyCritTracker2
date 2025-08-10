@@ -223,7 +223,7 @@ export function setupCustomAuth(app: Express) {
     }
   });
 
-  // Login endpoint
+  // Direct login endpoint (no OTP required)
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { email, password } = req.body;
@@ -232,7 +232,7 @@ export function setupCustomAuth(app: Express) {
         return res.status(400).json({ message: "Email and password are required" });
       }
 
-      console.log('Login attempt for:', email);
+      console.log('Direct login attempt for:', email);
       const user = await storage.getUserByEmail(email);
       
       if (!user) {
@@ -257,37 +257,21 @@ export function setupCustomAuth(app: Express) {
         return res.status(401).json({ message: "Please verify your email first" });
       }
 
-      // Generate login OTP
-      const otp = generateOTP();
-      loginOTPs.set(email, {
-        userId: user.id,
-        otp,
-        expiresAt: new Date(Date.now() + 2 * 60 * 1000) // 2 minutes for practical use
-      });
-
-      // Send OTP via email
-      const emailSent = await sendEmail({
-        to: email,
-        subject: "Login Verification - Critical Items Tracker",
-        html: `
-          <h2>Login Verification</h2>
-          <p>Hi ${user.firstName},</p>
-          <p>Please use the following OTP to complete your login:</p>
-          <div style="background: #f0f0f0; padding: 20px; font-size: 24px; font-weight: bold; text-align: center; margin: 20px 0;">
-            ${otp}
-          </div>
-          <p>This OTP will expire in 2 minutes.</p>
-          <p>If you didn't request this login, please ignore this email and consider changing your password.</p>
-        `
-      });
-
-      if (!emailSent) {
-        return res.status(500).json({ message: "Failed to send login OTP" });
-      }
-
-      res.status(200).json({ 
-        message: "Login OTP sent to your email",
-        email 
+      // Direct login without OTP
+      req.login(user, (err) => {
+        if (err) {
+          console.error('Direct login error:', err);
+          return res.status(500).json({ message: "Login failed" });
+        }
+        res.status(200).json({
+          message: "Login successful",
+          user: {
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName
+          }
+        });
       });
 
     } catch (error) {
