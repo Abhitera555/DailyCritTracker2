@@ -302,6 +302,11 @@ export function setupCustomAuth(app: Express) {
       const { email, otp } = req.body;
 
       const loginData = loginOTPs.get(email);
+      console.log('Login verification attempt:', { email, otp, hasLoginData: !!loginData });
+      if (loginData) {
+        console.log('Stored OTP:', loginData.otp, 'Received OTP:', otp, 'Match:', loginData.otp === otp);
+      }
+      
       if (!loginData) {
         return res.status(400).json({ message: "No pending login found" });
       }
