@@ -28,7 +28,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ["/api/auth/user"],
     queryFn: async () => {
       try {
-        const res = await fetch("/api/auth/user");
+        const res = await fetch("/api/auth/user", {
+          credentials: 'include'
+        });
         if (res.status === 401) {
           return null;
         }
@@ -41,6 +43,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     retry: false,
+    retryOnMount: false,
+    refetchOnWindowFocus: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
   const logoutMutation = useMutation({
@@ -81,9 +86,12 @@ export function useAuth() {
     throw new Error("useAuth must be used within an AuthProvider");
   }
   
+  // Smooth loading state to prevent flashing 401 errors
+  const isLoading = context.isLoading || (!context.user && !context.error);
+  
   return {
     user: context.user,
-    isLoading: context.isLoading,
+    isLoading,
     isAuthenticated: !!context.user,
     logoutMutation: context.logoutMutation,
   };

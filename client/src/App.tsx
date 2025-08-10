@@ -16,12 +16,25 @@ import NotFound from "@/pages/not-found";
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
 
+  // Show loading screen during initial authentication check to prevent 401 flash
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
+        <div className="text-center space-y-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="text-gray-600">Loading application...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Switch>
-      {isLoading || !isAuthenticated ? (
+      {!isAuthenticated ? (
         <>
           <Route path="/auth" component={AuthPage} />
-          <Route path="/" component={Landing} />
+          <Route path="/" component={AuthPage} />
+          <Route component={AuthPage} />
         </>
       ) : (
         <>
@@ -30,6 +43,7 @@ function Router() {
           <Route path="/history" component={History} />
           <Route path="/masters" component={Masters} />
           <Route path="/meeting-summary" component={MeetingSummary} />
+          <Route path="/auth" component={Dashboard} />
         </>
       )}
       <Route component={NotFound} />
