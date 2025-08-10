@@ -549,6 +549,11 @@ export default function Masters() {
               </Card>
             )}
 
+            {/* Email Recipients Tab Content */}
+            {activeTab === 'emails' && (
+              <EmailRecipientsManager />
+            )}
+
             {/* Add Project Modal */}
             <Dialog open={isAddProjectOpen} onOpenChange={setIsAddProjectOpen}>
               <DialogContent>

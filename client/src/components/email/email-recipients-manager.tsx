@@ -7,17 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { insertEmailRecipientSchema } from "@shared/schema";
 import { z } from "zod";
-import { Mail, Plus, Trash2, Users, UserPlus } from "lucide-react";
+import { Mail, Trash2, Users, UserPlus } from "lucide-react";
 
 export default function EmailRecipientsManager() {
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [newRecipient, setNewRecipient] = useState({ name: "", email: "" });
   const { toast } = useToast();
 
   // Form with validation
@@ -27,14 +26,14 @@ export default function EmailRecipientsManager() {
   });
 
   // Fetch email recipients
-  const { data: recipients, isLoading } = useQuery({
+  const { data: recipients = [], isLoading } = useQuery<any[]>({
     queryKey: ['/api/email-recipients'],
   });
 
   // Add recipient mutation
   const addRecipientMutation = useMutation({
-    mutationFn: async (recipient: { name: string; email: string }) => {
-      return await apiRequest('/api/email-recipients', 'POST', recipient);
+    mutationFn: async (recipient: { name: string; email: string; isActive: boolean }) => {
+      return await apiRequest('POST', '/api/email-recipients', recipient);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/email-recipients'] });
@@ -54,10 +53,10 @@ export default function EmailRecipientsManager() {
     },
   });
 
-  // Toggle active status mutation
+  // Toggle status mutation
   const toggleStatusMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
-      return await apiRequest(`/api/email-recipients/${id}`, 'PATCH', { isActive });
+      return await apiRequest('PUT', `/api/email-recipients/${id}`, { isActive });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/email-recipients'] });
@@ -78,7 +77,7 @@ export default function EmailRecipientsManager() {
   // Delete recipient mutation
   const deleteRecipientMutation = useMutation({
     mutationFn: async (id: number) => {
-      return await apiRequest(`/api/email-recipients/${id}`, 'DELETE');
+      return await apiRequest('DELETE', `/api/email-recipients/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/email-recipients'] });
@@ -101,7 +100,7 @@ export default function EmailRecipientsManager() {
     addRecipientMutation.mutate(data);
   };
 
-  const activeCount = recipients?.filter((r: any) => r.isActive).length || 0;
+  const activeCount = recipients.filter((r: any) => r.isActive).length;
 
   return (
     <Card className="border-0 shadow-lg bg-white/60 backdrop-blur-sm rounded-2xl">
@@ -124,6 +123,9 @@ export default function EmailRecipientsManager() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Add Email Recipient</DialogTitle>
+                <DialogDescription>
+                  Add a new email recipient to receive meeting summary notifications.
+                </DialogDescription>
               </DialogHeader>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(handleCreateRecipient)} className="space-y-4">
