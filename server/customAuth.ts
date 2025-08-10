@@ -54,15 +54,21 @@ const loginOTPs = new Map<string, {
 }>();
 
 export function setupCustomAuth(app: Express) {
+  // Determine if we're in production (deployed) - Replit sets REPL_DEPLOYMENT
+  const isProduction = process.env.NODE_ENV === 'production' || process.env.REPL_DEPLOYMENT;
+  
+  console.log('Auth setup - Environment:', process.env.NODE_ENV, 'Deployment:', process.env.REPL_DEPLOYMENT, 'isProduction:', isProduction);
+  
   const sessionSettings: session.SessionOptions = {
     secret: process.env.SESSION_SECRET || 'fallback-secret-key',
     resave: false,
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production', // HTTPS in production
+      secure: isProduction, // Use HTTPS in production deployments
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
+      sameSite: isProduction ? 'none' : 'lax' as const, // Allow cross-site cookies in production
+      domain: undefined, // Let browser determine domain
     }
   };
 
@@ -235,6 +241,9 @@ export function setupCustomAuth(app: Express) {
       }
 
       console.log('Direct login attempt for:', email);
+      console.log('Request Origin:', req.headers.origin, 'Host:', req.headers.host);
+      console.log('Session ID exists:', !!req.sessionID, 'Session store ready:', !!req.session);
+      
       const user = await storage.getUserByEmail(email);
       
       if (!user) {
@@ -265,6 +274,8 @@ export function setupCustomAuth(app: Express) {
           console.error('Direct login error:', err);
           return res.status(500).json({ message: "Login failed" });
         }
+        
+        console.log('Login successful for:', email, 'Session ID:', req.sessionID);
         res.status(200).json({
           message: "Login successful",
           user: {

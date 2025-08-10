@@ -132,6 +132,7 @@ export default function AuthPage() {
   const loginMutation = useMutation({
     mutationFn: async () => {
       console.log('Frontend login attempt:', { email: loginEmail, password: loginPassword ? '***' : 'empty' });
+      console.log('Current location:', window.location.origin);
       
       const res = await fetch("/api/auth/login", {
         method: "POST",

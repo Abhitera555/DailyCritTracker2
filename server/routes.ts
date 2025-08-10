@@ -120,17 +120,41 @@ function generateMeetingSummaryHTML(items: any[], date: string): string {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // CORS middleware with credentials support
+  // CORS middleware with production deployment support
   app.use((req, res, next) => {
     const origin = req.headers.origin;
-    if (origin) {
-      res.header('Access-Control-Allow-Origin', origin);
+    const isProduction = process.env.NODE_ENV === 'production' || process.env.REPL_DEPLOYMENT;
+    
+    console.log('CORS - Origin:', origin, 'isProduction:', isProduction, 'Host:', req.headers.host);
+    
+    // In production, allow specific origins; in development, be more permissive
+    if (isProduction) {
+      // Allow Replit deployment domains and custom domains
+      if (origin && (
+        origin.includes('.replit.app') || 
+        origin.includes('.repl.co') ||
+        origin.includes('revdailycrittrack') ||
+        origin === req.headers.host ||
+        origin === `https://${req.headers.host}` ||
+        origin === `http://${req.headers.host}`
+      )) {
+        res.header('Access-Control-Allow-Origin', origin);
+      } else {
+        res.header('Access-Control-Allow-Origin', `https://${req.headers.host}`);
+      }
     } else {
-      res.header('Access-Control-Allow-Origin', '*');
+      // Development: allow any origin
+      if (origin) {
+        res.header('Access-Control-Allow-Origin', origin);
+      } else {
+        res.header('Access-Control-Allow-Origin', '*');
+      }
     }
+    
     res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, Cookie');
     res.header('Access-Control-Allow-Credentials', 'true');
+    res.header('Access-Control-Expose-Headers', 'Set-Cookie');
     
     if (req.method === 'OPTIONS') {
       res.sendStatus(200);
