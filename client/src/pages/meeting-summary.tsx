@@ -3,13 +3,14 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format } from "date-fns";
-import { FileDown, Mail, Calendar, Users, CheckCircle, Clock, AlertTriangle, ArrowLeft } from "lucide-react";
-import { Link } from "wouter";
+import { FileDown, Mail, Calendar, Users, CheckCircle, Clock, AlertTriangle, ArrowLeft, CalendarIcon } from "lucide-react";
+import { Link, useLocation } from "wouter";
 
 interface CriticalItem {
   id: number;
@@ -37,10 +38,22 @@ export default function MeetingSummary() {
   // Get date from URL parameter or default to today
   const urlParams = new URLSearchParams(window.location.search);
   const dateParam = urlParams.get('date');
-  const [selectedDate] = useState(dateParam || new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(dateParam || new Date().toISOString().split('T')[0]);
   const [selectedRecipients, setSelectedRecipients] = useState<number[]>([]);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
+
+  // Handle date change
+  const handleDateChange = (newDate: string) => {
+    setSelectedDate(newDate);
+    // Update URL without page reload
+    const url = new URL(window.location.href);
+    url.searchParams.set('date', newDate);
+    window.history.pushState({}, '', url);
+    // Trigger query refetch
+    queryClient.invalidateQueries({ queryKey: ['/api/meeting-summary', newDate] });
+  };
 
   // Fetch today's critical items (only items created on this date)
   const { data: criticalItems = [], isLoading } = useQuery({
@@ -192,14 +205,32 @@ export default function MeetingSummary() {
           </div>
           
           <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-3xl font-bold text-slate-800 flex items-center">
-                <Calendar className="mr-3 h-8 w-8 text-blue-600" />
-                Meeting Summary
-              </h1>
-              <p className="text-slate-600 mt-2">
-                Daily critical items summary for {format(new Date(selectedDate), 'MMMM dd, yyyy')}
-              </p>
+            <div className="flex items-center space-x-6">
+              <div>
+                <h1 className="text-3xl font-bold text-slate-800 flex items-center">
+                  <Calendar className="mr-3 h-8 w-8 text-blue-600" />
+                  Meeting Summary
+                </h1>
+                <p className="text-slate-600 mt-2">
+                  Daily critical items summary for {format(new Date(selectedDate), 'MMMM dd, yyyy')}
+                </p>
+              </div>
+              
+              {/* Date Picker */}
+              <div className="flex items-center space-x-3">
+                <div className="flex flex-col">
+                  <label className="text-sm font-medium text-gray-700 mb-1">Select Date</label>
+                  <div className="relative">
+                    <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Input
+                      type="date"
+                      value={selectedDate}
+                      onChange={(e) => handleDateChange(e.target.value)}
+                      className="pl-10 bg-white border-2 border-blue-300 focus:border-blue-500 rounded-lg shadow-sm"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
             <div className="flex space-x-3">
               <Button
