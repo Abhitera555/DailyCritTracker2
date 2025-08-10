@@ -37,6 +37,7 @@ export interface IStorage {
   getProjects(): Promise<Project[]>;
   getProjectsByDepartment(departmentId: number): Promise<Project[]>;
   createProject(project: InsertProject): Promise<Project>;
+  updateProject(id: number, project: Partial<InsertProject>): Promise<Project>;
   
   // Critical Items operations
   getCriticalItems(filters?: {

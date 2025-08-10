@@ -157,6 +157,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put('/api/departments/:id', isAuthenticated, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const data = insertDepartmentSchema.partial().parse(req.body);
+      const department = await storage.updateDepartment(id, data);
+      res.json(department);
+    } catch (error) {
+      console.error("Error updating department:", error);
+      res.status(400).json({ message: "Failed to update department" });
+    }
+  });
+
   // Project routes
   app.get('/api/projects', isAuthenticated, async (req, res) => {
     try {
@@ -179,6 +191,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating project:", error);
       res.status(400).json({ message: "Failed to create project" });
+    }
+  });
+
+  app.put('/api/projects/:id', isAuthenticated, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const data = insertProjectSchema.partial().parse(req.body);
+      const project = await storage.updateProject(id, data);
+      res.json(project);
+    } catch (error) {
+      console.error("Error updating project:", error);
+      res.status(400).json({ message: "Failed to update project" });
     }
   });
 

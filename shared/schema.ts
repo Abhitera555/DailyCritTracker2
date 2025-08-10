@@ -42,6 +42,7 @@ export const users = pgTable("users", {
 export const departments = pgTable("departments", {
   id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
   name: varchar("name", { length: 100 }).notNull(),
+  isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -50,6 +51,7 @@ export const projects = pgTable("projects", {
   id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
   name: varchar("name", { length: 200 }).notNull(),
   departmentId: integer("department_id").references(() => departments.id),
+  isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

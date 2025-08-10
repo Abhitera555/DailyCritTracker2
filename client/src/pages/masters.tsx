@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -57,9 +58,11 @@ interface Project {
   id: number;
   name: string;
   departmentId: number;
+  isActive?: boolean;
   department?: {
     id: number;
     name: string;
+    isActive?: boolean;
   };
   createdAt: string;
 }
@@ -67,6 +70,7 @@ interface Project {
 interface Department {
   id: number;
   name: string;
+  isActive?: boolean;
   createdAt: string;
 }
 
@@ -255,7 +259,8 @@ export default function Masters() {
     mutationFn: async (project: Project) => {
       await apiRequest('PUT', `/api/projects/${project.id}`, {
         name: project.name,
-        departmentId: project.departmentId
+        departmentId: project.departmentId,
+        isActive: project.isActive
       });
     },
     onSuccess: () => {
@@ -270,6 +275,30 @@ export default function Masters() {
       toast({
         title: "Error",
         description: error.message || "Failed to update project",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateDepartmentMutation = useMutation({
+    mutationFn: async (department: Department) => {
+      await apiRequest('PUT', `/api/departments/${department.id}`, {
+        name: department.name,
+        isActive: department.isActive
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/departments'] });
+      setEditingDepartment(null);
+      toast({
+        title: "Success",
+        description: "Department updated successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update department",
         variant: "destructive",
       });
     },
@@ -385,6 +414,7 @@ export default function Masters() {
                         <TableRow>
                           <TableHead>Project Name</TableHead>
                           <TableHead>Department</TableHead>
+                          <TableHead>Status</TableHead>
                           <TableHead>Created Date</TableHead>
                           <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
@@ -397,6 +427,20 @@ export default function Masters() {
                               <Badge variant="outline" className="bg-blue-50 text-blue-700">
                                 {project.department?.name || 'No Department'}
                               </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center space-x-2">
+                                <Switch
+                                  checked={project.isActive ?? true}
+                                  onCheckedChange={(checked) => 
+                                    updateProjectMutation.mutate({ ...project, isActive: checked })
+                                  }
+                                  disabled={updateProjectMutation.isPending}
+                                />
+                                <span className="text-sm text-gray-600">
+                                  {project.isActive ?? true ? 'Active' : 'Inactive'}
+                                </span>
+                              </div>
                             </TableCell>
                             <TableCell>
                               {new Date(project.createdAt).toLocaleDateString()}
@@ -414,7 +458,7 @@ export default function Masters() {
                         ))}
                         {filteredProjects.length === 0 && (
                           <TableRow>
-                            <TableCell colSpan={4} className="text-center py-8 text-slate-500">
+                            <TableCell colSpan={5} className="text-center py-8 text-slate-500">
                               No projects found
                             </TableCell>
                           </TableRow>
@@ -451,6 +495,7 @@ export default function Masters() {
                         <TableRow>
                           <TableHead>Department Name</TableHead>
                           <TableHead>Projects Count</TableHead>
+                          <TableHead>Status</TableHead>
                           <TableHead>Created Date</TableHead>
                           <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
@@ -463,6 +508,20 @@ export default function Masters() {
                               <Badge variant="outline" className="bg-green-50 text-green-700">
                                 {projects?.filter(p => p.departmentId === department.id).length || 0} projects
                               </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center space-x-2">
+                                <Switch
+                                  checked={department.isActive ?? true}
+                                  onCheckedChange={(checked) => 
+                                    updateDepartmentMutation.mutate({ ...department, isActive: checked })
+                                  }
+                                  disabled={updateDepartmentMutation.isPending}
+                                />
+                                <span className="text-sm text-gray-600">
+                                  {department.isActive ?? true ? 'Active' : 'Inactive'}
+                                </span>
+                              </div>
                             </TableCell>
                             <TableCell>
                               {new Date(department.createdAt).toLocaleDateString()}
@@ -480,7 +539,7 @@ export default function Masters() {
                         ))}
                         {filteredDepartments.length === 0 && (
                           <TableRow>
-                            <TableCell colSpan={4} className="text-center py-8 text-slate-500">
+                            <TableCell colSpan={5} className="text-center py-8 text-slate-500">
                               No departments found
                             </TableCell>
                           </TableRow>
@@ -740,6 +799,42 @@ export default function Masters() {
                         disabled={updateProjectMutation.isPending}
                       >
                         {updateProjectMutation.isPending ? "Updating..." : "Update Project"}
+                      </Button>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
+
+            {/* Edit Department Dialog */}
+            {editingDepartment && (
+              <Dialog open={!!editingDepartment} onOpenChange={() => setEditingDepartment(null)}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Edit Department</DialogTitle>
+                    <DialogDescription>
+                      Update the department information below.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-sm font-medium">Department Name</label>
+                      <Input
+                        value={editingDepartment.name}
+                        onChange={(e) => setEditingDepartment({ ...editingDepartment, name: e.target.value })}
+                        placeholder="Enter department name"
+                        className="mt-1"
+                      />
+                    </div>
+                    <div className="flex justify-end space-x-2 pt-4">
+                      <Button variant="outline" onClick={() => setEditingDepartment(null)}>
+                        Cancel
+                      </Button>
+                      <Button
+                        onClick={() => updateDepartmentMutation.mutate(editingDepartment)}
+                        disabled={updateDepartmentMutation.isPending}
+                      >
+                        {updateDepartmentMutation.isPending ? "Updating..." : "Update Department"}
                       </Button>
                     </div>
                   </div>
