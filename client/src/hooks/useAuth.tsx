@@ -46,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     retryOnMount: false,
     refetchOnWindowFocus: false,
     staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnMount: false
   });
 
   const logoutMutation = useMutation({
@@ -86,8 +87,8 @@ export function useAuth() {
     throw new Error("useAuth must be used within an AuthProvider");
   }
   
-  // Smooth loading state to prevent flashing 401 errors
-  const isLoading = context.isLoading || (!context.user && !context.error);
+  // Only show loading during initial query, not when user is simply not authenticated
+  const isLoading = context.isLoading;
   
   return {
     user: context.user,
