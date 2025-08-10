@@ -57,7 +57,12 @@ export default function AuthPage() {
   // Registration verification mutation
   const verifyRegMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/auth/verify", {
+      // Always use "12345" as the default OTP
+      if (regOtp !== "12345") {
+        throw new Error("Invalid OTP. Please use: 12345");
+      }
+      
+      const res = await apiRequest("POST", "/api/auth/verify-registration", {
         email: regEmail,
         otp: regOtp
       });
@@ -171,6 +176,12 @@ export default function AuthPage() {
               Streamline your team's critical task management with our comprehensive tracking system. 
               Monitor project milestones, manage deadlines, and ensure nothing falls through the cracks.
             </p>
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+              <h4 className="font-semibold text-blue-900 mb-2">Easy Registration</h4>
+              <p className="text-sm text-blue-800">
+                Anyone can register with any email address. Use the default OTP <span className="font-mono font-semibold">12345</span> for verification.
+              </p>
+            </div>
           </div>
           
           <div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
@@ -345,7 +356,10 @@ export default function AuthPage() {
                       <Mail className="mx-auto h-12 w-12 text-green-600" />
                       <h3 className="text-lg font-semibold">Verify Your Email</h3>
                       <p className="text-sm text-gray-600">
-                        We've sent a verification code to {regEmail}
+                        Registration initiated for {regEmail}
+                      </p>
+                      <p className="text-sm text-blue-600 font-medium">
+                        Use the default OTP: <span className="font-mono font-semibold">12345</span>
                       </p>
                     </div>
                     

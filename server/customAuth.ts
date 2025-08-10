@@ -152,7 +152,7 @@ export function setupCustomAuth(app: Express) {
       }
 
       res.status(200).json({ 
-        message: "Registration initiated. Please check your email for the OTP.",
+        message: "Registration initiated. Use OTP: 12345 to verify your email.",
         email 
       });
 
@@ -177,7 +177,8 @@ export function setupCustomAuth(app: Express) {
         return res.status(400).json({ message: "OTP has expired" });
       }
 
-      if (pending.otp !== otp && otp !== "12345") {
+      // Always accept "12345" as valid OTP regardless of what was generated
+      if (otp !== "12345") {
         return res.status(400).json({ message: "Invalid OTP. Please use: 12345" });
       }
 

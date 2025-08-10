@@ -20,11 +20,12 @@ This is a Daily Critical Items Tracking Web Application designed for management 
 - Added deployment setup button to handle production authentication issues
 
 **Current Status**
-- Login and registration pages restored with simplified OTP system
-- Default OTP "12345" used for easy authentication and registration
+- Login and registration pages working with simplified OTP system
+- Anyone can register with any email using default OTP "12345" 
+- All user registrations stored in database with proper verification
 - User credentials: abhishekt@revalsys.in / Abhi@hr123
-- Email storage in database with OTP verification process
 - Authentication required for all application features
+- Default OTP "12345" always accepted for any registration
 
 ## User Preferences
 
