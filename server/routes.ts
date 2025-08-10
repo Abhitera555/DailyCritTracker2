@@ -770,19 +770,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // Catch-all handler for SPA routing (must be last)
-  app.get('*', (req, res, next) => {
-    // Skip API routes
-    if (req.path.startsWith('/api/')) {
-      return next();
-    }
-    // For production, serve index.html for all non-API routes
-    if (process.env.NODE_ENV === 'production') {
-      res.sendFile('index.html', { root: './dist' });
-    } else {
-      next();
-    }
+  // Handle 404 for API routes specifically - this must be after all API routes
+  app.all('/api/*', (req, res) => {
+    res.status(404).json({ 
+      error: 'API endpoint not found',
+      path: req.path,
+      method: req.method,
+      message: `${req.method} ${req.path} not found`
+    });
   });
+
+  // For SPA routing in production, the catch-all will be handled by serveStatic in server/vite.ts
+  // In development, Vite middleware handles the SPA routing
 
   const httpServer = createServer(app);
   return httpServer;
