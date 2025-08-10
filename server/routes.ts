@@ -120,6 +120,19 @@ function generateMeetingSummaryHTML(items: any[], date: string): string {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // CORS middleware for production
+  app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+    
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(200);
+    } else {
+      next();
+    }
+  });
+
   // Auth middleware
   await setupAuth(app);
 
@@ -744,6 +757,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error sending meeting summary:', error);
       res.status(500).json({ message: 'Failed to send meeting summary' });
     }
+  });
+
+  // Additional API routes can be added here
+  
+  // Health check endpoint
+  app.get('/api/health', (req, res) => {
+    res.json({ 
+      status: 'ok', 
+      timestamp: new Date().toISOString(),
+      environment: process.env.NODE_ENV || 'development'
+    });
   });
 
   // Catch-all handler for SPA routing (must be last)

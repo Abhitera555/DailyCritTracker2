@@ -18,17 +18,24 @@ function Router() {
   return (
     <Switch>
       {isLoading || !isAuthenticated ? (
-        <Route path="/" component={Landing} />
+        <>
+          <Route path="/" component={Landing} />
+          <Route path="/login" component={Landing} />
+          <Route component={Landing} />
+        </>
       ) : (
         <>
           <Route path="/" component={Dashboard} />
+          <Route path="/dashboard" component={Dashboard} />
           <Route path="/items" component={CriticalItems} />
+          <Route path="/critical-items" component={CriticalItems} />
           <Route path="/history" component={History} />
           <Route path="/masters" component={Masters} />
           <Route path="/meeting-summary" component={MeetingSummary} />
+          <Route path="/summary" component={MeetingSummary} />
+          <Route component={NotFound} />
         </>
       )}
-      <Route component={NotFound} />
     </Switch>
   );
 }
