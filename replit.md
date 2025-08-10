@@ -20,10 +20,11 @@ This is a Daily Critical Items Tracking Web Application designed for management 
 - Added deployment setup button to handle production authentication issues
 
 **Current Status**
-- Authentication bypassed for immediate access - no login required
-- Application accessible directly without authentication barriers
-- User credentials maintained for backend operations: abhishekt@revalsys.in / Abhi@hr123
-- Application ready for production use with unrestricted access
+- Login and registration pages restored with simplified OTP system
+- Default OTP "12345" used for easy authentication and registration
+- User credentials: abhishekt@revalsys.in / Abhi@hr123
+- Email storage in database with OTP verification process
+- Authentication required for all application features
 
 ## User Preferences
 

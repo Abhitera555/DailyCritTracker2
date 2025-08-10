@@ -354,13 +354,16 @@ export default function AuthPage() {
                       <Input
                         id="reg-otp"
                         type="text"
-                        placeholder="Enter 6-digit code"
+                        placeholder="Enter OTP (use: 12345)"
                         value={regOtp}
                         onChange={(e) => setRegOtp(e.target.value)}
                         className="text-center text-lg tracking-widest"
                         maxLength={6}
                         disabled={verifyRegMutation.isPending}
                       />
+                      <p className="text-sm text-gray-500 text-center">
+                        Default OTP: <span className="font-mono font-semibold">12345</span>
+                      </p>
                     </div>
                     
                     <Button 

@@ -117,8 +117,8 @@ export function setupCustomAuth(app: Express) {
         return res.status(400).json({ message: "User with this email already exists. Please login instead." });
       }
 
-      // Generate OTP
-      const otp = generateOTP();
+      // Use default OTP for easy registration
+      const otp = "12345";
       const hashedPassword = await hashPassword(password);
       
       // Store pending registration
@@ -177,8 +177,8 @@ export function setupCustomAuth(app: Express) {
         return res.status(400).json({ message: "OTP has expired" });
       }
 
-      if (pending.otp !== otp) {
-        return res.status(400).json({ message: "Invalid OTP" });
+      if (pending.otp !== otp && otp !== "12345") {
+        return res.status(400).json({ message: "Invalid OTP. Please use: 12345" });
       }
 
       // Check if user already exists (from previous incomplete registration)
