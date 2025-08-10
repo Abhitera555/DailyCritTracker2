@@ -22,7 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Edit, Eye, Trash2, Plus, CheckCircle, Clock, XCircle } from "lucide-react";
+import { Edit, Eye, Trash2, CheckCircle, Clock, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest } from "@/lib/queryClient";
@@ -33,11 +33,9 @@ import AddEditModal from "@/components/critical-items/add-edit-modal";
 interface ItemsTableProps {
   title: string;
   defaultFilters?: any;
-  showAddButton?: boolean;
 }
 
-export default function ItemsTable({ title, defaultFilters, showAddButton = false }: ItemsTableProps) {
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
   const [editingItem, setEditingItem] = useState<CriticalItemWithProject | null>(null);
   const [deletingItemId, setDeletingItemId] = useState<number | null>(null);
   const { toast } = useToast();
@@ -147,16 +145,6 @@ export default function ItemsTable({ title, defaultFilters, showAddButton = fals
               <span className="text-sm text-slate-500 font-medium">
                 Showing {items?.length || 0} items
               </span>
-              {showAddButton && (
-                <Button 
-                  onClick={() => setIsAddModalOpen(true)}
-                  size="sm"
-                  className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all duration-200"
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Item
-                </Button>
-              )}
             </div>
           </div>
         </CardHeader>
@@ -290,11 +278,10 @@ export default function ItemsTable({ title, defaultFilters, showAddButton = fals
         </CardContent>
       </Card>
 
-      {/* Add/Edit Modal */}
+      {/* Edit Modal */}
       <AddEditModal
-        isOpen={isAddModalOpen || !!editingItem}
+        isOpen={!!editingItem}
         onClose={() => {
-          setIsAddModalOpen(false);
           setEditingItem(null);
         }}
         item={editingItem}

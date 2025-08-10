@@ -49,7 +49,6 @@ export default function CriticalItems() {
             {/* All Critical Items Table */}
             <ItemsTable 
               title="All Critical Items" 
-              showAddButton={true}
             />
           </main>
         </div>
