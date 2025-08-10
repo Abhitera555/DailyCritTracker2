@@ -441,6 +441,54 @@ export function setupCustomAuth(app: Express) {
     }
   });
 
+  // Deployment setup endpoint to ensure user exists with correct password
+  app.post("/api/auth/setup-deployment", async (req, res) => {
+    try {
+      const email = "abhishekt@revalsys.in";
+      const password = "Abhi@hr123";
+      const firstName = "Abhi";
+      const lastName = "T";
+
+      // Check if user exists
+      let user = await storage.getUserByEmail(email);
+      
+      if (!user) {
+        // Create user if doesn't exist
+        const hashedPassword = await hashPassword(password);
+        user = await storage.createUserWithPassword({
+          email,
+          password: hashedPassword,
+          firstName,
+          lastName,
+          isVerified: true
+        });
+        console.log('Created deployment user:', email);
+      } else if (!user.isVerified) {
+        // Update existing user to be verified
+        user = await storage.upsertUser({
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          profileImageUrl: user.profileImageUrl,
+          isVerified: true,
+          password: user.password
+        });
+        console.log('Updated user verification:', email);
+      }
+
+      res.status(200).json({ 
+        message: "Deployment setup complete",
+        userExists: !!user,
+        isVerified: user.isVerified
+      });
+
+    } catch (error) {
+      console.error("Deployment setup error:", error);
+      res.status(500).json({ message: "Setup failed" });
+    }
+  });
+
   // Add a simple login endpoint without OTP for development  
   app.post("/api/auth/direct-login", async (req, res) => {
     try {

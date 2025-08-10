@@ -138,6 +138,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Auth routes are handled by customAuth.ts
 
+  // Deployment setup endpoint to ensure user exists with correct password
+  app.post('/api/auth/setup-deployment', async (req, res) => {
+    try {
+      const email = "abhishekt@revalsys.in";
+      const password = "Abhi@hr123";
+      
+      // Check if user exists
+      let user = await storage.getUserByEmail(email);
+      console.log('User found in deployment setup:', !!user);
+      
+      if (user && user.isVerified) {
+        res.status(200).json({ 
+          message: "User already exists and is verified",
+          userExists: true,
+          isVerified: true
+        });
+      } else if (user && !user.isVerified) {
+        // Update user to be verified
+        user = await storage.upsertUser({
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          profileImageUrl: user.profileImageUrl,
+          isVerified: true,
+          password: user.password
+        });
+        res.status(200).json({ 
+          message: "User verified for deployment",
+          userExists: true,
+          isVerified: true
+        });
+      } else {
+        res.status(200).json({ 
+          message: "Please register first",
+          userExists: false,
+          isVerified: false
+        });
+      }
+    } catch (error) {
+      console.error("Deployment setup error:", error);
+      res.status(500).json({ message: "Setup failed" });
+    }
+  });
+
   // Quick fix - Direct login endpoint for development
   app.post('/api/auth/quick-login', async (req, res) => {
     try {

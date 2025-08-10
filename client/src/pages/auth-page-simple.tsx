@@ -411,33 +411,61 @@ export default function AuthPage() {
               </Alert>
             )}
             
-            {/* Quick Login Button for Development */}
-            <Button
-              type="button"
-              variant="secondary"
-              className="w-full mt-4"
-              onClick={async () => {
-                try {
-                  const res = await fetch('/api/auth/quick-login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'include',
-                    body: JSON.stringify({})
-                  });
-                  if (res.ok) {
-                    // Force refresh auth state
-                    await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-                    window.location.href = '/';
-                  } else {
+            {/* Development & Deployment Helpers */}
+            <div className="space-y-2 mt-4">
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full"
+                onClick={async () => {
+                  try {
+                    const res = await fetch('/api/auth/quick-login', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      credentials: 'include',
+                      body: JSON.stringify({})
+                    });
+                    if (res.ok) {
+                      await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+                      window.location.href = '/';
+                    } else {
+                      setError('Quick login failed');
+                    }
+                  } catch (error) {
                     setError('Quick login failed');
                   }
-                } catch (error) {
-                  setError('Quick login failed');
-                }
-              }}
-            >
-              Quick Login (Development)
-            </Button>
+                }}
+              >
+                Quick Login (Development)
+              </Button>
+              
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full text-xs"
+                onClick={async () => {
+                  try {
+                    const res = await fetch('/api/auth/setup-deployment', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      credentials: 'include',
+                      body: JSON.stringify({})
+                    });
+                    if (res.ok) {
+                      const data = await res.json();
+                      setSuccess('Deployment setup complete. Try logging in now.');
+                      setError('');
+                    } else {
+                      setError('Setup failed');
+                    }
+                  } catch (error) {
+                    setError('Setup failed');
+                  }
+                }}
+              >
+                Setup for Deployment
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
