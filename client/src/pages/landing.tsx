@@ -35,7 +35,7 @@ export default function Landing() {
             
             <Button 
               className="w-full bg-blue-600 hover:bg-blue-700"
-              onClick={() => window.location.href = '/api/login'}
+              onClick={() => window.location.href = '/auth'}
             >
               Sign In to Get Started
             </Button>

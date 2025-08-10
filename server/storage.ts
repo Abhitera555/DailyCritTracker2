@@ -29,6 +29,8 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   getUserDetails(userId: string): Promise<{ firstName: string | null, lastName: string | null, email: string | null } | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUserWithPassword(userData: { email: string; password: string; firstName: string; lastName: string; isVerified: boolean }): Promise<User>;
   
   // Department operations
   getDepartments(): Promise<Department[]>;
@@ -104,6 +106,27 @@ export class DatabaseStorage implements IStorage {
       lastName: users.lastName,
       email: users.email,
     }).from(users).where(eq(users.id, userId));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async createUserWithPassword(userData: { email: string; password: string; firstName: string; lastName: string; isVerified: boolean }): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values({
+        email: userData.email,
+        password: userData.password,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        isVerified: userData.isVerified,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
     return user;
   }
 
