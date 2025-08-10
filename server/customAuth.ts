@@ -223,12 +223,28 @@ export function setupCustomAuth(app: Express) {
         return res.status(400).json({ message: "Email and password are required" });
       }
 
+      console.log('Login attempt for:', email);
       const user = await storage.getUserByEmail(email);
-      if (!user || !user.password || !(await comparePasswords(password, user.password))) {
+      
+      if (!user) {
+        console.log('User not found:', email);
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+      
+      if (!user.password) {
+        console.log('User has no password:', email);
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+      
+      const passwordMatch = await comparePasswords(password, user.password);
+      console.log('Password match:', passwordMatch);
+      
+      if (!passwordMatch) {
         return res.status(401).json({ message: "Invalid email or password" });
       }
 
       if (!user.isVerified) {
+        console.log('User not verified:', email);
         return res.status(401).json({ message: "Please verify your email first" });
       }
 
