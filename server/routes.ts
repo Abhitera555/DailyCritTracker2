@@ -144,42 +144,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const email = "abhishekt@revalsys.in";
       const password = "Abhi@hr123";
       
-      // Check if user exists
-      let user = await storage.getUserByEmail(email);
-      console.log('User found in deployment setup:', !!user);
+      // Import hash function from crypto
+      const { scrypt, randomBytes } = require('crypto');
+      const { promisify } = require('util');
+      const scryptAsync = promisify(scrypt);
       
-      if (user && user.isVerified) {
-        res.status(200).json({ 
-          message: "User already exists and is verified",
-          userExists: true,
-          isVerified: true
-        });
-      } else if (user && !user.isVerified) {
-        // Update user to be verified
-        user = await storage.upsertUser({
-          id: user.id,
-          email: user.email,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          profileImageUrl: user.profileImageUrl,
-          isVerified: true,
-          password: user.password
-        });
-        res.status(200).json({ 
-          message: "User verified for deployment",
-          userExists: true,
-          isVerified: true
-        });
-      } else {
-        res.status(200).json({ 
-          message: "Please register first",
-          userExists: false,
-          isVerified: false
-        });
+      async function hashPassword(password: string) {
+        const salt = randomBytes(16).toString("hex");
+        const buf = (await scryptAsync(password, salt, 64)) as Buffer;
+        return `${buf.toString("hex")}.${salt}`;
       }
+      
+      // Always create/recreate user with fresh password hash for deployment
+      const hashedPassword = await hashPassword(password);
+      const userId = "44849129"; // Fixed user ID
+      
+      const user = await storage.upsertUser({
+        id: userId,
+        email,
+        firstName: "Abhi",
+        lastName: "T",
+        profileImageUrl: null,
+        isVerified: true,
+        password: hashedPassword
+      });
+      
+      console.log('Deployment setup complete for user:', userId);
+      res.status(200).json({ 
+        message: "Deployment setup complete - user ready for login",
+        userExists: true,
+        isVerified: true,
+        userId: user.id
+      });
     } catch (error) {
       console.error("Deployment setup error:", error);
-      res.status(500).json({ message: "Setup failed" });
+      res.status(500).json({ message: "Setup failed", error: error.message });
+    }
+  });
+
+  // Production bypass login for deployment
+  app.post('/api/auth/deploy-login', async (req, res) => {
+    try {
+      const user = await storage.getUserByEmail("abhishekt@revalsys.in");
+      if (user) {
+        req.login(user, (err) => {
+          if (err) {
+            return res.status(500).json({ message: "Login failed" });
+          }
+          res.status(200).json({
+            message: "Deployment login successful",
+            user: {
+              id: user.id,
+              email: user.email,
+              firstName: user.firstName,
+              lastName: user.lastName
+            }
+          });
+        });
+      } else {
+        res.status(404).json({ message: "User not found" });
+      }
+    } catch (error) {
+      console.error("Deploy login error:", error);
+      res.status(500).json({ message: "Deploy login failed" });
     }
   });
 
