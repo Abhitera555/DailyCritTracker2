@@ -10,6 +10,7 @@ import CriticalItems from "@/pages/critical-items";
 import History from "@/pages/history";
 import Masters from "@/pages/masters";
 import MeetingSummary from "@/pages/meeting-summary";
+import ItemDetails from "@/pages/item-details";
 import AuthPage from "@/pages/auth-page-simple";
 import NotFound from "@/pages/not-found";
 
@@ -40,6 +41,7 @@ function Router() {
         <>
           <Route path="/" component={Dashboard} />
           <Route path="/items" component={CriticalItems} />
+          <Route path="/items/:filter/:date?" component={ItemDetails} />
           <Route path="/history" component={History} />
           <Route path="/masters" component={Masters} />
           <Route path="/meeting-summary" component={MeetingSummary} />

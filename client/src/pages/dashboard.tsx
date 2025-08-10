@@ -255,7 +255,10 @@ export default function Dashboard() {
 
             {/* Stats Overview */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-              <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200">
+              <Card 
+                className="bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200 cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={() => window.location.href = `/items/total/${selectedDate}`}
+              >
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
@@ -267,7 +270,10 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
               
-              <Card className="bg-gradient-to-br from-green-50 to-emerald-50 border-green-200">
+              <Card 
+                className="bg-gradient-to-br from-green-50 to-emerald-50 border-green-200 cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={() => window.location.href = `/items/completed/${selectedDate}`}
+              >
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
@@ -281,7 +287,10 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
               
-              <Card className="bg-gradient-to-br from-orange-50 to-amber-50 border-orange-200">
+              <Card 
+                className="bg-gradient-to-br from-orange-50 to-amber-50 border-orange-200 cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={() => window.location.href = `/items/pending/${selectedDate}`}
+              >
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
@@ -295,7 +304,10 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
               
-              <Card className="bg-gradient-to-br from-red-50 to-rose-50 border-red-200">
+              <Card 
+                className="bg-gradient-to-br from-red-50 to-rose-50 border-red-200 cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={() => window.location.href = `/items/high-priority/${selectedDate}`}
+              >
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
