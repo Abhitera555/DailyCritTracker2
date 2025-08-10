@@ -159,13 +159,13 @@ export default function Dashboard() {
                   </div>
                   
                   {/* TODAY'S SUMMARY BUTTON - PROMINENT IN HEADER */}
-                  <Link href="/meeting-summary">
+                  <Link href={`/meeting-summary?date=${selectedDate}`}>
                     <Button 
                       size="lg" 
                       className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-8 py-3 text-lg font-bold rounded-full shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 animate-pulse"
                     >
                       <Calendar className="h-5 w-5 mr-3" />
-                      TODAY'S SUMMARY
+                      {selectedDate === today ? "TODAY'S SUMMARY" : "MEETING SUMMARY"}
                     </Button>
                   </Link>
                   

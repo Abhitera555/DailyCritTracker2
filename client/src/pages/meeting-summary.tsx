@@ -34,7 +34,10 @@ interface EmailRecipient {
 }
 
 export default function MeetingSummary() {
-  const [selectedDate] = useState(new Date().toISOString().split('T')[0]);
+  // Get date from URL parameter or default to today
+  const urlParams = new URLSearchParams(window.location.search);
+  const dateParam = urlParams.get('date');
+  const [selectedDate] = useState(dateParam || new Date().toISOString().split('T')[0]);
   const [selectedRecipients, setSelectedRecipients] = useState<number[]>([]);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const { toast } = useToast();
@@ -221,7 +224,7 @@ export default function MeetingSummary() {
                   <DialogHeader>
                     <DialogTitle>Send Meeting Summary</DialogTitle>
                     <DialogDescription>
-                      Send today's critical items summary to selected team members via email.
+                      Send the critical items summary for {format(new Date(selectedDate), 'MMMM dd, yyyy')} to selected team members via email.
                     </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
