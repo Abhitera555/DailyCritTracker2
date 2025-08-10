@@ -9,8 +9,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format } from "date-fns";
-import { FileDown, Mail, Calendar, Users, CheckCircle, Clock, AlertTriangle, ArrowLeft, CalendarIcon, BarChart3, History, List } from "lucide-react";
+import { FileDown, Mail, Calendar, Users, CheckCircle, Clock, AlertTriangle, ArrowLeft, CalendarIcon, BarChart3, History, List, Edit, Trash2 } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import ImprovedAddEditModal from "@/components/critical-items/improved-add-edit-modal";
 
 interface CriticalItem {
   id: number;
@@ -51,6 +52,8 @@ export default function MeetingSummary() {
   const [selectedRecipients, setSelectedRecipients] = useState<number[]>([]);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [activeView, setActiveView] = useState<'daily' | 'lead-report' | 'all-items'>('daily');
+  const [editingItem, setEditingItem] = useState<CriticalItem | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
@@ -164,6 +167,46 @@ export default function MeetingSummary() {
 
   const handleSendEmail = () => {
     sendEmailMutation.mutate();
+  };
+
+  // Delete critical item mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest(`/api/critical-items/${id}`, {
+        method: 'DELETE',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/all-items'] });
+      toast({
+        title: "Success",
+        description: "Critical item deleted successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete critical item",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleEditItem = (item: CriticalItem) => {
+    setEditingItem(item);
+    setIsEditModalOpen(true);
+  };
+
+  const handleDeleteItem = (id: number) => {
+    if (confirm("Are you sure you want to delete this critical item?")) {
+      deleteMutation.mutate(id);
+    }
+  };
+
+  const handleEditSuccess = () => {
+    setIsEditModalOpen(false);
+    setEditingItem(null);
+    queryClient.invalidateQueries({ queryKey: ['/api/all-items'] });
   };
 
   // Helper functions for badges
@@ -516,10 +559,15 @@ export default function MeetingSummary() {
               // All Items View
               <Card>
                 <CardHeader className="bg-gradient-to-r from-slate-50 to-gray-50 border-b">
-                  <CardTitle className="text-xl text-gray-900 flex items-center">
-                    <List className="h-6 w-6 mr-2" />
-                    All Critical Items History
-                  </CardTitle>
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="text-xl text-gray-900 flex items-center">
+                      <List className="h-6 w-6 mr-2" />
+                      All Critical Items History ({totalItems} Total)
+                    </CardTitle>
+                    <div className="text-sm text-gray-500">
+                      Showing all {totalItems} critical items • {completedItems} completed • {pendingItems} pending
+                    </div>
+                  </div>
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="overflow-x-auto">
@@ -529,21 +577,61 @@ export default function MeetingSummary() {
                           <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Lead</th>
                           <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Description</th>
                           <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Project</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">What's Done</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">What's Pending</th>
                           <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Status</th>
                           <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Priority</th>
                           <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Created</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
                         {(criticalItems as CriticalItem[]).map((item: CriticalItem) => (
                           <tr key={item.id} className="hover:bg-slate-50 transition-colors">
                             <td className="px-4 py-3 text-sm font-medium text-gray-900">{item.leadName}</td>
-                            <td className="px-4 py-3 text-sm text-gray-900">{item.description}</td>
+                            <td className="px-4 py-3 text-sm text-gray-900">
+                              <div className="max-w-xs truncate" title={item.description}>
+                                {item.description}
+                              </div>
+                            </td>
                             <td className="px-4 py-3 text-sm text-gray-900">{item.projectName}</td>
+                            <td className="px-4 py-3 text-sm text-gray-900">
+                              <div className="max-w-xs truncate" title={item.whatIsDone}>
+                                {item.whatIsDone || '-'}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-sm text-gray-900">
+                              <div className="max-w-xs truncate" title={item.whatIsPending}>
+                                {item.whatIsPending || '-'}
+                              </div>
+                            </td>
                             <td className="px-4 py-3 text-sm">{getStatusBadge(item.status)}</td>
                             <td className="px-4 py-3 text-sm">{getCriticalityBadge(item.criticalityLevel)}</td>
                             <td className="px-4 py-3 text-sm text-gray-900">
                               {format(new Date(item.createdAt), 'MMM dd, yyyy')}
+                            </td>
+                            <td className="px-4 py-3 text-sm">
+                              <div className="flex space-x-1">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleEditItem(item)}
+                                  className="h-8 w-8 p-0 border-blue-300 hover:border-blue-500 hover:bg-blue-50"
+                                  title="Edit Item"
+                                >
+                                  <Edit className="h-3 w-3 text-blue-600" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleDeleteItem(item.id)}
+                                  className="h-8 w-8 p-0 border-red-300 hover:border-red-500 hover:bg-red-50"
+                                  title="Delete Item"
+                                  disabled={deleteMutation.isPending}
+                                >
+                                  <Trash2 className="h-3 w-3 text-red-600" />
+                                </Button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -624,6 +712,17 @@ export default function MeetingSummary() {
           </div>
         </div>
       </div>
+      
+      {/* Edit Modal */}
+      {isEditModalOpen && editingItem && (
+        <ImprovedAddEditModal
+          open={isEditModalOpen}
+          onOpenChange={setIsEditModalOpen}
+          item={editingItem}
+          meetingDate={selectedDate}
+          onSuccess={handleEditSuccess}
+        />
+      )}
     </div>
   );
 }
