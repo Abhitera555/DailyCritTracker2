@@ -262,7 +262,7 @@ export function setupCustomAuth(app: Express) {
       loginOTPs.set(email, {
         userId: user.id,
         otp,
-        expiresAt: new Date(Date.now() + 20 * 1000) // 20 seconds
+        expiresAt: new Date(Date.now() + 2 * 60 * 1000) // 2 minutes for practical use
       });
 
       // Send OTP via email
@@ -276,7 +276,7 @@ export function setupCustomAuth(app: Express) {
           <div style="background: #f0f0f0; padding: 20px; font-size: 24px; font-weight: bold; text-align: center; margin: 20px 0;">
             ${otp}
           </div>
-          <p>This OTP will expire in 20 seconds.</p>
+          <p>This OTP will expire in 2 minutes.</p>
           <p>If you didn't request this login, please ignore this email and consider changing your password.</p>
         `
       });
@@ -429,7 +429,7 @@ export function setupCustomAuth(app: Express) {
       loginOTPs.set(email, {
         userId: user.id,
         otp,
-        expiresAt: new Date(Date.now() + 20 * 1000) // 20 seconds
+        expiresAt: new Date(Date.now() + 2 * 60 * 1000) // 2 minutes for practical use
       });
 
       const emailSent = await sendEmail({
@@ -442,7 +442,7 @@ export function setupCustomAuth(app: Express) {
           <div style="background: #f0f0f0; padding: 20px; font-size: 24px; font-weight: bold; text-align: center; margin: 20px 0;">
             ${otp}
           </div>
-          <p>This OTP will expire in 20 seconds.</p>
+          <p>This OTP will expire in 2 minutes.</p>
         `
       });
 
