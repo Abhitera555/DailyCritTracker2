@@ -91,15 +91,39 @@ export default function AuthPage() {
   // Direct login mutation (no OTP)
   const loginMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/auth/login", {
-        email: loginEmail,
-        password: loginPassword
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json" 
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          email: loginEmail,
+          password: loginPassword
+        }),
       });
+
+      if (!res.ok) {
+        const errorText = await res.text();
+        let errorMessage;
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || "Login failed";
+        } catch {
+          errorMessage = errorText || "Login failed";
+        }
+        throw new Error(errorMessage);
+      }
+
       return await res.json();
     },
     onSuccess: (data) => {
       // Direct login successful, refresh auth state
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({
+        title: "Login successful",
+        description: "Welcome to Daily Critical Items Tracker!",
+      });
       window.location.href = "/";
     },
     onError: (error: any) => {
