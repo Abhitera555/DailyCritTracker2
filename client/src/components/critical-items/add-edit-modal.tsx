@@ -8,6 +8,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -193,6 +194,9 @@ export default function AddEditModal({ isOpen, onClose, item }: AddEditModalProp
           <DialogTitle>
             {isEditing ? "Edit Critical Item" : "Add New Critical Item"}
           </DialogTitle>
+          <DialogDescription>
+            {isEditing ? "Update the critical item details below." : "Fill in the details to create a new critical item for tracking."}
+          </DialogDescription>
         </DialogHeader>
         
         <Form {...form}>

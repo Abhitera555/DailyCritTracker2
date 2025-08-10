@@ -3,7 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -50,7 +50,7 @@ export default function MeetingSummary() {
   });
 
   // Fetch email recipients
-  const { data: emailRecipients = [] } = useQuery({
+  const { data: emailRecipients = [] } = useQuery<EmailRecipient[]>({
     queryKey: ['/api/email-recipients'],
   });
 
@@ -220,6 +220,9 @@ export default function MeetingSummary() {
                 <DialogContent>
                   <DialogHeader>
                     <DialogTitle>Send Meeting Summary</DialogTitle>
+                    <DialogDescription>
+                      Send today's critical items summary to selected team members via email.
+                    </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
                     <p className="text-sm text-gray-600">
@@ -342,7 +345,7 @@ export default function MeetingSummary() {
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
                     {Object.entries(groupedItems).map(([leadName, items]) => 
-                      items.map((item: CriticalItem, index: number) => (
+                      (items as CriticalItem[]).map((item: CriticalItem, index: number) => (
                         <tr key={item.id} className="hover:bg-slate-50 transition-colors">
                           <td className="px-4 py-3 text-sm font-medium text-gray-900 border-r">
                             {index === 0 ? leadName : ''}
