@@ -24,20 +24,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     data: user,
     error,
     isLoading,
-  } = useQuery<User | undefined, Error>({
+  } = useQuery<User | null, Error>({
     queryKey: ["/api/auth/user"],
     queryFn: async () => {
       try {
         const res = await fetch("/api/auth/user");
         if (res.status === 401) {
-          return undefined;
+          return null;
         }
         if (!res.ok) {
           throw new Error(`HTTP error! status: ${res.status}`);
         }
         return await res.json();
       } catch (error) {
-        return undefined;
+        return null;
       }
     },
     retry: false,

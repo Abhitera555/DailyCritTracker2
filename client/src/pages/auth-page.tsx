@@ -71,6 +71,8 @@ export default function AuthPage() {
         title: "Success",
         description: data.message,
       });
+      // Refresh auth state
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       // User is now logged in, will redirect automatically
     },
     onError: (error: any) => {
@@ -112,6 +114,8 @@ export default function AuthPage() {
         title: "Success", 
         description: data.message,
       });
+      // Refresh auth state
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       // User is now logged in, will redirect automatically
     },
     onError: (error: any) => {
