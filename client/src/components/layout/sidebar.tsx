@@ -15,7 +15,7 @@ export default function Sidebar() {
 
   const navigation = [
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
-    { name: "All Critical Items", href: "/items", icon: List },
+    { name: "Critical Priority Items", href: "/items", icon: List },
     { name: "History", href: "/history", icon: History },
     { name: "Masters", href: "/masters", icon: Settings },
   ];

@@ -50,11 +50,16 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
   if (defaultFilters?.leadName) queryParams.append('leadName', defaultFilters.leadName);
   if (defaultFilters?.search) queryParams.append('search', defaultFilters.search);
   
-  const { data: items, error } = useQuery({
+  const { data: allItems, error } = useQuery({
     queryKey: ['/api/critical-items', queryParams.toString()],
     queryFn: () => fetch(`/api/critical-items?${queryParams.toString()}`).then(res => res.json()),
     retry: false,
   });
+
+  // Filter to show only critical priority items
+  const items = allItems?.filter((item: CriticalItemWithProject) => 
+    item.criticalityLevel === 'critical'
+  ) || [];
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -143,7 +148,10 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
             <CardTitle className="text-lg font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">{title}</CardTitle>
             <div className="flex items-center gap-3">
               <span className="text-sm text-slate-500 font-medium">
-                Showing {items?.length || 0} items
+                Showing {items?.length || 0} critical priority items
+              </span>
+              <span className="text-xs text-red-600 bg-red-50 px-2 py-1 rounded-full font-medium">
+                Critical Only
               </span>
             </div>
           </div>
@@ -184,7 +192,10 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
                 {items?.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="px-6 py-8 text-center text-gray-500">
-                      No critical items found for the selected criteria.
+                      <div className="flex flex-col items-center space-y-2">
+                        <span>No critical priority items found.</span>
+                        <span className="text-xs text-gray-400">Only items marked as "Critical" priority are shown in this view.</span>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -247,7 +258,7 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
                         <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           <div className="flex flex-col">
                             <span className="font-medium">{formatDate(item.createdAt)}</span>
-                            <span className="text-xs text-gray-500">{new Date(item.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                            <span className="text-xs text-gray-500">{item.createdAt ? new Date(item.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap text-sm font-medium">

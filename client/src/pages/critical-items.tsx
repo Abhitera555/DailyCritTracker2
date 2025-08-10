@@ -46,9 +46,9 @@ export default function CriticalItems() {
           
           {/* Content */}
           <main className="flex-1 overflow-y-auto p-6">
-            {/* All Critical Items Table */}
+            {/* Critical Priority Items Table */}
             <ItemsTable 
-              title="All Critical Items" 
+              title="Critical Priority Items" 
             />
           </main>
         </div>
