@@ -18,7 +18,16 @@ export default function ItemDetails() {
   const selectedDate = date || new Date().toISOString().split('T')[0];
 
   const { data: items = [], isLoading } = useQuery<any[]>({
-    queryKey: ['/api/critical-items', selectedDate],
+    queryKey: ['/api/critical-items', { date: selectedDate }],
+    queryFn: async () => {
+      const response = await fetch(`/api/critical-items?date=${selectedDate}`, {
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    },
   });
 
   const filteredItems = items.filter((item: any) => {
@@ -30,7 +39,7 @@ export default function ItemDetails() {
       case 'pending':
         return item.status === 'pending' || item.status === 'in-progress';
       case 'high-priority':
-        return item.criticality === 'high';
+        return item.criticality === 'high' || item.criticalityLevel === 'high' || item.criticalityLevel === 'critical';
       default:
         return true;
     }
