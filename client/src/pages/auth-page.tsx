@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, Mail, Lock, User, CheckCircle } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { Redirect } from "wouter";
@@ -499,6 +499,34 @@ export default function AuthPage() {
                 </AlertDescription>
               </Alert>
             )}
+            
+            {/* Quick Login Button for Development */}
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full mt-4"
+              onClick={async () => {
+                try {
+                  const res = await fetch('/api/auth/quick-login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({})
+                  });
+                  if (res.ok) {
+                    // Force refresh auth state
+                    await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+                    window.location.href = '/';
+                  } else {
+                    setError('Quick login failed');
+                  }
+                } catch (error) {
+                  setError('Quick login failed');
+                }
+              }}
+            >
+              Quick Login (Development)
+            </Button>
             
             {success && (
               <Alert className="mt-4 border-green-200 bg-green-50">
