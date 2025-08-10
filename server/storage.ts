@@ -217,6 +217,7 @@ export class DatabaseStorage implements IStorage {
         meetingDate: criticalItems.meetingDate,
         status: criticalItems.status,
         createdBy: criticalItems.createdBy,
+        updatedBy: criticalItems.updatedBy,
         createdAt: criticalItems.createdAt,
         updatedAt: criticalItems.updatedAt,
         project: {

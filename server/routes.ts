@@ -285,10 +285,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/critical-items/:id', isAuthenticated, async (req, res) => {
+  app.put('/api/critical-items/:id', isAuthenticated, async (req: any, res) => {
     try {
       const id = Number(req.params.id);
-      const data = insertCriticalItemSchema.parse(req.body);
+      const userId = req.user.claims.sub;
+      const data = insertCriticalItemSchema.parse({
+        ...req.body,
+        updatedBy: userId,
+        updatedAt: new Date(),
+      });
       const item = await storage.updateCriticalItem(id, data);
       res.json(item);
     } catch (error) {

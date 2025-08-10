@@ -215,6 +215,12 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
                     Date Created
                   </TableHead>
                   <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Created By
+                  </TableHead>
+                  <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Last Updated
+                  </TableHead>
+                  <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Actions
                   </TableHead>
                 </TableRow>
@@ -222,7 +228,7 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
               <TableBody className="bg-white divide-y divide-gray-200">
                 {items?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="px-6 py-8 text-center text-gray-500">
+                    <TableCell colSpan={10} className="px-6 py-8 text-center text-gray-500">
                       <div className="flex flex-col items-center space-y-2">
                         <span>No critical priority items found.</span>
                         <span className="text-xs text-gray-400">Only items marked as "Critical" priority are shown in this view.</span>
@@ -290,6 +296,22 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
                           <div className="flex flex-col">
                             <span className="font-medium">{formatDate(item.createdAt)}</span>
                             <span className="text-xs text-gray-500">{item.createdAt ? new Date(item.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          <div className="flex items-center">
+                            <Avatar className="h-6 w-6 mr-2">
+                              <AvatarFallback className="text-xs bg-blue-100 text-blue-800">
+                                {item.createdBy ? item.createdBy.substring(0, 2).toUpperCase() : '?'}
+                              </AvatarFallback>
+                            </Avatar>
+                            <span className="text-sm text-gray-700">{item.createdBy || 'Unknown'}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          <div className="flex flex-col">
+                            <span className="font-medium">{formatDate(item.updatedAt)}</span>
+                            <span className="text-xs text-gray-500">{item.updatedBy ? `by ${item.updatedBy}` : ''}</span>
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap text-sm font-medium">

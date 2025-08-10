@@ -70,6 +70,7 @@ export const criticalItems = pgTable("critical_items", {
   meetingDate: date("meeting_date").notNull(),
   status: varchar("status").notNull().default("pending"), // pending, in_progress, completed, cancelled
   createdBy: varchar("created_by").references(() => users.id),
+  updatedBy: varchar("updated_by").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -114,6 +115,10 @@ export const criticalItemsRelations = relations(criticalItems, ({ one }) => ({
   }),
   creator: one(users, {
     fields: [criticalItems.createdBy],
+    references: [users.id],
+  }),
+  updater: one(users, {
+    fields: [criticalItems.updatedBy],
     references: [users.id],
   }),
 }));
