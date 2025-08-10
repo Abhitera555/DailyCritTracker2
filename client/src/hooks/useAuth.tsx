@@ -27,26 +27,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   } = useQuery<User | null, Error>({
     queryKey: ["/api/auth/user"],
     queryFn: async () => {
+      console.log('AuthProvider - Fetching user auth state...');
       try {
         const res = await fetch("/api/auth/user", {
           credentials: 'include'
         });
+        console.log('AuthProvider - User fetch response status:', res.status);
         if (res.status === 401) {
+          console.log('AuthProvider - User not authenticated');
           return null;
         }
         if (!res.ok) {
           throw new Error(`HTTP error! status: ${res.status}`);
         }
-        return await res.json();
+        const userData = await res.json();
+        console.log('AuthProvider - User authenticated:', userData);
+        return userData;
       } catch (error) {
+        console.log('AuthProvider - User fetch error:', error);
         return null;
       }
     },
     retry: false,
     retryOnMount: false,
     refetchOnWindowFocus: false,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    refetchOnMount: false
+    staleTime: 0, // Always check for fresh auth state
+    gcTime: 0, // Don't cache auth responses
+    refetchOnMount: true
   });
 
   const logoutMutation = useMutation({
@@ -66,6 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     },
   });
+
+  console.log('AuthProvider - Current auth state:', { user: user ?? null, isLoading });
 
   return (
     <AuthContext.Provider
@@ -87,13 +96,11 @@ export function useAuth() {
     throw new Error("useAuth must be used within an AuthProvider");
   }
   
-  // Only show loading during initial query, not when user is simply not authenticated
-  const isLoading = context.isLoading;
+  const isAuthenticated = !!context.user;
+  console.log('useAuth hook - user:', context.user, 'isLoading:', context.isLoading, 'isAuthenticated:', isAuthenticated);
   
   return {
-    user: context.user,
-    isLoading,
-    isAuthenticated: !!context.user,
-    logoutMutation: context.logoutMutation,
+    ...context,
+    isAuthenticated,
   };
 }

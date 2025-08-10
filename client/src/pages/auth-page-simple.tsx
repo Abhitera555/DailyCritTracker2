@@ -140,12 +140,13 @@ export default function AuthPage() {
         },
         credentials: 'include',
         body: JSON.stringify({
-          email: loginEmail,
-          password: loginPassword
+          email: loginEmail.trim(),
+          password: loginPassword.trim()
         }),
       });
 
       console.log('Login response status:', res.status);
+      console.log('Login response headers:', Object.fromEntries(res.headers.entries()));
 
       if (!res.ok) {
         const errorText = await res.text();
@@ -165,17 +166,35 @@ export default function AuthPage() {
       return data;
     },
     onSuccess: (data) => {
+      console.log('Login mutation success, invalidating queries...');
+      console.log('Success data:', data);
+      
+      // Clear any error states
+      setError("");
+      
       // Direct login successful, refresh auth state
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      
       toast({
         title: "Login successful",
         description: "Welcome to Daily Critical Items Tracker!",
       });
-      window.location.href = "/";
+      
+      // Use setTimeout to ensure auth state is updated before redirect
+      setTimeout(() => {
+        console.log('Redirecting to dashboard...');
+        window.location.href = "/";
+      }, 500); // Increased timeout to ensure state updates
     },
     onError: (error: any) => {
+      console.log('Login mutation error:', error);
       setError(error.message || "Login failed");
       setSuccess("");
+      toast({
+        title: "Login failed",
+        description: error.message || "Please check your credentials and try again.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -245,11 +264,16 @@ export default function AuthPage() {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    console.log('Form submitted - handleLogin called');
+    console.log('Login credentials:', { email: loginEmail, passwordLength: loginPassword?.length });
+    
     if (!loginEmail || !loginPassword) {
       setError("Email and password are required");
       return;
     }
     setError("");
+    setSuccess("");
+    console.log('Starting login mutation...');
     loginMutation.mutate();
   };
 
