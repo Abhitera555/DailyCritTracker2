@@ -173,6 +173,9 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
                     Due Date
                   </TableHead>
                   <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Date Created
+                  </TableHead>
+                  <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Actions
                   </TableHead>
                 </TableRow>
@@ -180,7 +183,7 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
               <TableBody className="bg-white divide-y divide-gray-200">
                 {items?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="px-6 py-8 text-center text-gray-500">
+                    <TableCell colSpan={8} className="px-6 py-8 text-center text-gray-500">
                       No critical items found for the selected criteria.
                     </TableCell>
                   </TableRow>
@@ -240,6 +243,12 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           {formatDate(item.completionDate)}
+                        </TableCell>
+                        <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          <div className="flex flex-col">
+                            <span className="font-medium">{formatDate(item.createdAt)}</span>
+                            <span className="text-xs text-gray-500">{new Date(item.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                          </div>
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex space-x-2">
