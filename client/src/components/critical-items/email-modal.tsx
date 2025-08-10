@@ -8,6 +8,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,7 +58,7 @@ export default function EmailModal({ isOpen, onClose }: EmailModalProps) {
     },
   });
 
-  const { data: items } = useQuery({
+  const { data: items = [] } = useQuery<any[]>({
     queryKey: ['/api/critical-items', { date: today }],
     retry: false,
   });
@@ -69,9 +70,9 @@ export default function EmailModal({ isOpen, onClose }: EmailModalProps) {
       if (data.includeMedium) includeLevels.push('medium');
       if (data.includeLow) includeLevels.push('low');
 
-      const filteredItems = items?.filter((item: any) => 
+      const filteredItems = items.filter((item: any) => 
         includeLevels.includes(item.criticalityLevel)
-      ) || [];
+      );
 
       const itemIds = filteredItems.map((item: any) => item.id);
 
@@ -115,7 +116,7 @@ export default function EmailModal({ isOpen, onClose }: EmailModalProps) {
   };
 
   const getItemCountByLevel = (level: string) => {
-    return items?.filter((item: any) => item.criticalityLevel === level).length || 0;
+    return items.filter((item: any) => item.criticalityLevel === level).length;
   };
 
   return (
@@ -126,6 +127,9 @@ export default function EmailModal({ isOpen, onClose }: EmailModalProps) {
             <Mail className="mr-2 h-5 w-5" />
             Email Critical Items
           </DialogTitle>
+          <DialogDescription>
+            Send critical items summary to selected team members via email.
+          </DialogDescription>
         </DialogHeader>
         
         <Form {...form}>

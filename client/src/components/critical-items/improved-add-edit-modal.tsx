@@ -153,7 +153,7 @@ export default function ImprovedAddEditModal({ isOpen, onClose, item, selectedDa
     mutationFn: async (data: z.infer<typeof formSchema>) => {
       const url = item ? `/api/critical-items/${item.id}` : '/api/critical-items';
       const method = item ? 'PUT' : 'POST';
-      return await apiRequest(url, { method, body: data });
+      return await apiRequest(method, url, data);
     },
     onSuccess: () => {
       toast({
