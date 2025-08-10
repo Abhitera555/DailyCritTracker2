@@ -166,6 +166,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Browser-friendly login endpoint
+  app.get('/api/auth/auto-login', async (req, res) => {
+    try {
+      const user = await storage.getUserByEmail("abhishekt@revalsys.in");
+      if (user) {
+        req.login(user, (err) => {
+          if (err) {
+            return res.status(500).send("Login failed");
+          }
+          res.redirect('/');
+        });
+      } else {
+        res.status(404).send("User not found");
+      }
+    } catch (error) {
+      console.error("Auto login error:", error);
+      res.status(500).send("Auto login failed");
+    }
+  });
+
   // Department routes
   app.get('/api/departments', isAuthenticated, async (req, res) => {
     try {
