@@ -84,6 +84,10 @@ export interface IStorage {
   getCriticalItemsByCreatedDate(date: string): Promise<CriticalItemWithProject[]>;
   getEmailRecipientsByIds(ids: number[]): Promise<EmailRecipient[]>;
   
+  // User password and verification updates
+  updateUserVerification(userId: string, isVerified: boolean): Promise<User>;
+  updateUserPasswordAndVerification(userId: string, password: string, isVerified: boolean): Promise<User>;
+  
   // Statistics
   getCriticalItemsStats(date?: string): Promise<{
     todayItems: number;
