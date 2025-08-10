@@ -39,9 +39,14 @@ export default function MeetingSummary() {
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const { toast } = useToast();
 
-  // Fetch today's critical items
+  // Fetch today's critical items (only items created on this date)
   const { data: criticalItems = [], isLoading } = useQuery({
     queryKey: ['/api/critical-items', selectedDate],
+    queryFn: async () => {
+      const response = await fetch(`/api/critical-items/${selectedDate}`);
+      if (!response.ok) throw new Error('Failed to fetch critical items');
+      return response.json();
+    },
   });
 
   // Fetch email recipients
@@ -131,7 +136,7 @@ export default function MeetingSummary() {
   };
 
   // Group items by lead name
-  const groupedItems = criticalItems?.reduce((acc: Record<string, CriticalItem[]>, item: CriticalItem) => {
+  const groupedItems = criticalItems?.reduce((acc: Record<string, any[]>, item: any) => {
     if (!acc[item.leadName]) {
       acc[item.leadName] = [];
     }
@@ -162,8 +167,8 @@ export default function MeetingSummary() {
   };
 
   const totalItems = criticalItems?.length || 0;
-  const completedItems = criticalItems?.filter((item: CriticalItem) => item.status === 'completed').length || 0;
-  const pendingItems = criticalItems?.filter((item: CriticalItem) => item.status !== 'completed').length || 0;
+  const completedItems = criticalItems?.filter((item: any) => item.status === 'completed').length || 0;
+  const pendingItems = criticalItems?.filter((item: any) => item.status !== 'completed').length || 0;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">

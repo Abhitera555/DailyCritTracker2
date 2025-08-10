@@ -77,6 +77,7 @@ export interface IStorage {
   
   // Meeting summary helpers
   getCriticalItemsByDate(date: string): Promise<CriticalItem[]>;
+  getCriticalItemsByCreatedDate(date: string): Promise<CriticalItemWithProject[]>;
   getEmailRecipientsByIds(ids: number[]): Promise<EmailRecipient[]>;
   
   // Statistics
@@ -472,6 +473,53 @@ export class DatabaseStorage implements IStorage {
       .from(criticalItems)
       .where(eq(criticalItems.meetingDate, date))
       .orderBy(criticalItems.leadName, criticalItems.id);
+  }
+
+  // Get items created on specific date (for meeting summary)
+  async getCriticalItemsByCreatedDate(date: string): Promise<CriticalItemWithProject[]> {
+    const results = await db
+      .select({
+        id: criticalItems.id,
+        leadName: criticalItems.leadName,
+        description: criticalItems.description,
+        projectId: criticalItems.projectId,
+        whatIsDone: criticalItems.whatIsDone,
+        whatIsPending: criticalItems.whatIsPending,
+        startDate: criticalItems.startDate,
+        completionDate: criticalItems.completionDate,
+        resourceRequirement: criticalItems.resourceRequirement,
+        criticalityLevel: criticalItems.criticalityLevel,
+        meetingDate: criticalItems.meetingDate,
+        status: criticalItems.status,
+        createdBy: criticalItems.createdBy,
+        createdAt: criticalItems.createdAt,
+        updatedAt: criticalItems.updatedAt,
+        project: {
+          id: projects.id,
+          name: projects.name,
+          departmentId: projects.departmentId,
+          createdAt: projects.createdAt,
+          department: {
+            id: departments.id,
+            name: departments.name,
+            createdAt: departments.createdAt,
+          },
+        },
+      })
+      .from(criticalItems)
+      .leftJoin(projects, eq(criticalItems.projectId, projects.id))
+      .leftJoin(departments, eq(projects.departmentId, departments.id))
+      .where(
+        sql`DATE(${criticalItems.createdAt}) = ${date}`
+      )
+      .orderBy(criticalItems.leadName, criticalItems.id);
+
+    return results.map(result => ({
+      ...result,
+      projectName: result.project?.name || '',
+      departmentName: result.project?.department?.name || '',
+      criticality: result.criticalityLevel,
+    })) as any;
   }
 
   async getEmailRecipientsByIds(ids: number[]): Promise<EmailRecipient[]> {

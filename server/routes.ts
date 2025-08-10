@@ -298,6 +298,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get items for meeting summary (only items created on specific date)
+  app.get('/api/critical-items/:date', isAuthenticated, async (req, res) => {
+    try {
+      const date = req.params.date;
+      if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return res.status(400).json({ message: "Invalid critical item date format. Use YYYY-MM-DD" });
+      }
+      const items = await storage.getCriticalItemsByCreatedDate(date);
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching critical items by date:", error);
+      res.status(500).json({ message: "Failed to fetch critical items for date" });
+    }
+  });
+
   app.delete('/api/critical-items/:id', isAuthenticated, async (req, res) => {
     try {
       const id = Number(req.params.id);
@@ -603,7 +618,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/export-meeting-summary', isAuthenticated, async (req, res) => {
     try {
       const { date } = req.body;
-      const items = await storage.getCriticalItemsByDate(date);
+      const items = await storage.getCriticalItemsByCreatedDate(date);
       
       // Simple CSV export for now (can be enhanced to Excel later)
       const csvContent = generateCSV(items);
@@ -620,7 +635,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/send-meeting-summary', isAuthenticated, async (req, res) => {
     try {
       const { date, recipientIds } = req.body;
-      const items = await storage.getCriticalItemsByDate(date);
+      const items = await storage.getCriticalItemsByCreatedDate(date);
       const recipients = await storage.getEmailRecipientsByIds(recipientIds);
       
       if (!recipients || recipients.length === 0) {
