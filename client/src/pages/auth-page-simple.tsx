@@ -150,15 +150,26 @@ export default function AuthPage() {
       console.log('Login response headers:', Object.fromEntries(res.headers.entries()));
 
       if (!res.ok) {
-        const errorText = await res.text();
-        console.log('Login error response:', errorText);
-        let errorMessage;
+        let errorMessage = `Login failed with status ${res.status}`;
         try {
-          const errorData = JSON.parse(errorText);
-          errorMessage = errorData.message || "Login failed";
-        } catch {
-          errorMessage = errorText || "Login failed";
+          const errorText = await res.text();
+          console.log('Login error response:', errorText);
+          
+          // Try to parse as JSON first
+          try {
+            const errorData = JSON.parse(errorText);
+            errorMessage = errorData.message || errorData.error || errorMessage;
+          } catch {
+            // If not JSON, use the text directly (but limit length for readability)
+            if (errorText && errorText.length < 200) {
+              errorMessage = errorText;
+            }
+          }
+        } catch (textError) {
+          console.error('Failed to read error response:', textError);
         }
+        
+        console.error('Final login error:', errorMessage);
         throw new Error(errorMessage);
       }
 

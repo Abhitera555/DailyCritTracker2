@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import path from "path";
 import { storage } from "./storage";
 import { setupCustomAuth, isAuthenticated } from "./customAuth";
 import { sendMeetingSummary } from "./emailService";
@@ -125,7 +126,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const origin = req.headers.origin;
     const isProduction = process.env.NODE_ENV === 'production' || process.env.REPL_DEPLOYMENT;
     
-    console.log('CORS - Origin:', origin, 'isProduction:', isProduction, 'Host:', req.headers.host);
+    // Only log CORS for non-asset requests to reduce noise
+    if (!req.url.includes('/assets/') && !req.url.includes('.js') && !req.url.includes('.css')) {
+      console.log('CORS - Origin:', origin, 'isProduction:', isProduction, 'Host:', req.headers.host, 'URL:', req.url);
+    }
     
     // In production, allow specific origins; in development, be more permissive
     if (isProduction) {
@@ -161,6 +165,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } else {
       next();
     }
+  });
+
+  // Test endpoint for deployment debugging
+  app.get('/deployment-test.html', (req, res) => {
+    res.sendFile(path.join(process.cwd(), 'deployment-test.html'));
   });
 
   // Auth middleware

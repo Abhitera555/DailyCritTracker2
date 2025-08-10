@@ -69,7 +69,8 @@ export function setupCustomAuth(app: Express) {
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
       sameSite: isProduction ? 'none' : 'lax' as const, // Allow cross-site cookies in production
       domain: undefined, // Let browser determine domain
-    }
+    },
+    name: 'connect.sid', // Explicit session name
   };
 
   app.set("trust proxy", 1);
@@ -243,6 +244,8 @@ export function setupCustomAuth(app: Express) {
       console.log('Direct login attempt for:', email);
       console.log('Request Origin:', req.headers.origin, 'Host:', req.headers.host);
       console.log('Session ID exists:', !!req.sessionID, 'Session store ready:', !!req.session);
+      console.log('User Agent:', req.headers['user-agent']);
+      console.log('Cookies received:', req.headers.cookie);
       
       const user = await storage.getUserByEmail(email);
       
@@ -289,7 +292,11 @@ export function setupCustomAuth(app: Express) {
 
     } catch (error) {
       console.error("Login error:", error);
-      res.status(500).json({ message: "Login failed" });
+      console.error("Error stack:", error instanceof Error ? error.stack : 'No stack trace');
+      res.status(500).json({ 
+        message: "Internal server error during login",
+        error: process.env.NODE_ENV === 'development' ? error.message : 'Login failed'
+      });
     }
   });
 
