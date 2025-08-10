@@ -47,20 +47,7 @@ export default function Dashboard() {
     queryKey: ['/api/lead-names'],
   });
 
-  // Handle unauthorized errors
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
-    }
-  }, [isAuthenticated, isLoading, toast]);
+  // Authentication bypassed - no unauthorized error handling needed
 
   useEffect(() => {
     if (statsError && isUnauthorizedError(statsError)) {

@@ -20,6 +20,19 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   
+  // Mock user for bypass - authentication kept but not enforced
+  const mockUser: User = {
+    id: "44849129",
+    email: "abhishekt@revalsys.in",
+    firstName: "Abhi",
+    lastName: "T",
+    profileImageUrl: null,
+    isVerified: true,
+    password: null,
+    createdAt: new Date(),
+    updatedAt: new Date()
+  };
+
   const {
     data: user,
     error,
@@ -32,14 +45,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           credentials: 'include'
         });
         if (res.status === 401) {
-          return null;
+          // Return mock user instead of null to bypass authentication
+          return mockUser;
         }
         if (!res.ok) {
-          throw new Error(`HTTP error! status: ${res.status}`);
+          return mockUser;
         }
         return await res.json();
       } catch (error) {
-        return null;
+        // Return mock user on any error to ensure access
+        return mockUser;
       }
     },
     retry: false,

@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupCustomAuth, isAuthenticated } from "./customAuth";
+import { setupCustomAuth } from "./customAuth";
 import { sendMeetingSummary } from "./emailService";
 import { insertCriticalItemSchema, insertDepartmentSchema, insertProjectSchema, insertEmailLogSchema } from "@shared/schema";
 import { z } from "zod";
@@ -259,7 +259,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Department routes
-  app.get('/api/departments', isAuthenticated, async (req, res) => {
+  app.get('/api/departments', async (req, res) => {
     try {
       const departments = await storage.getDepartments();
       res.json(departments);
@@ -269,7 +269,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/departments', isAuthenticated, async (req, res) => {
+  app.post('/api/departments', async (req, res) => {
     try {
       const data = insertDepartmentSchema.parse(req.body);
       const department = await storage.createDepartment(data);
@@ -280,7 +280,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/departments/:id', isAuthenticated, async (req, res) => {
+  app.put('/api/departments/:id', async (req, res) => {
     try {
       const id = Number(req.params.id);
       const data = insertDepartmentSchema.partial().parse(req.body);
@@ -293,7 +293,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Project routes
-  app.get('/api/projects', isAuthenticated, async (req, res) => {
+  app.get('/api/projects', async (req, res) => {
     try {
       const { departmentId } = req.query;
       const projects = departmentId 
@@ -306,7 +306,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/projects', isAuthenticated, async (req, res) => {
+  app.post('/api/projects', async (req, res) => {
     try {
       const data = insertProjectSchema.parse(req.body);
       const project = await storage.createProject(data);
@@ -317,7 +317,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/projects/:id', isAuthenticated, async (req, res) => {
+  app.put('/api/projects/:id', async (req, res) => {
     try {
       const id = Number(req.params.id);
       const data = insertProjectSchema.partial().parse(req.body);
@@ -330,7 +330,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Critical Items routes
-  app.get('/api/critical-items', isAuthenticated, async (req, res) => {
+  app.get('/api/critical-items', async (req, res) => {
     try {
       const filters = {
         date: req.query.date as string,
@@ -357,7 +357,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/critical-items/:id', isAuthenticated, async (req, res) => {
+  app.get('/api/critical-items/:id', async (req, res) => {
     try {
       const id = Number(req.params.id);
       if (isNaN(id)) {
@@ -374,7 +374,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/critical-items', isAuthenticated, async (req: any, res) => {
+  app.post('/api/critical-items', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const data = insertCriticalItemSchema.parse({
@@ -395,7 +395,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/critical-items/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/critical-items/:id', async (req: any, res) => {
     try {
       const id = Number(req.params.id);
       const userId = req.user.claims.sub;
@@ -413,7 +413,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get lead names endpoint
-  app.get('/api/lead-names', isAuthenticated, async (req, res) => {
+  app.get('/api/lead-names', async (req, res) => {
     try {
       const leadNames = await storage.getLeadNames();
       res.json(leadNames);
@@ -424,7 +424,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get used lead names for a specific date
-  app.get('/api/lead-names/used/:date', isAuthenticated, async (req, res) => {
+  app.get('/api/lead-names/used/:date', async (req, res) => {
     try {
       const date = req.params.date;
       const usedNames = await storage.getUsedLeadNamesForDate(date);
@@ -436,7 +436,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get items for specific lead and date
-  app.get('/api/critical-items/lead/:leadName/date/:date', isAuthenticated, async (req, res) => {
+  app.get('/api/critical-items/lead/:leadName/date/:date', async (req, res) => {
     try {
       const { leadName, date } = req.params;
       const items = await storage.getCriticalItems({ 
@@ -451,7 +451,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user details endpoint
-  app.get('/api/users/:id', isAuthenticated, async (req, res) => {
+  app.get('/api/users/:id', async (req, res) => {
     try {
       const userId = req.params.id;
       const user = await storage.getUserDetails(userId);
@@ -466,7 +466,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get items for meeting summary (only items created on specific date)
-  app.get('/api/meeting-summary/:date', isAuthenticated, async (req, res) => {
+  app.get('/api/meeting-summary/:date', async (req, res) => {
     try {
       const date = req.params.date;
       if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -481,7 +481,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get comprehensive lead report (all items for each lead regardless of date)
-  app.get('/api/lead-report/:date', isAuthenticated, async (req, res) => {
+  app.get('/api/lead-report/:date', async (req, res) => {
     try {
       const date = req.params.date;
       if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -514,7 +514,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get all critical items (history view)
-  app.get('/api/all-items', isAuthenticated, async (req, res) => {
+  app.get('/api/all-items', async (req, res) => {
     try {
       const filters = {
         departmentId: req.query.departmentId ? Number(req.query.departmentId) : undefined,
@@ -532,7 +532,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/critical-items/:id', isAuthenticated, async (req, res) => {
+  app.delete('/api/critical-items/:id', async (req, res) => {
     try {
       const id = Number(req.params.id);
       await storage.deleteCriticalItem(id);
@@ -544,7 +544,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Carry forward pending items
-  app.post('/api/critical-items/carry-forward', isAuthenticated, async (req, res) => {
+  app.post('/api/critical-items/carry-forward', async (req, res) => {
     try {
       const { fromDate, toDate } = z.object({
         fromDate: z.string(),
@@ -560,7 +560,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Statistics
-  app.get('/api/stats', isAuthenticated, async (req, res) => {
+  app.get('/api/stats', async (req, res) => {
     try {
       const date = req.query.date as string;
       const stats = await storage.getCriticalItemsStats(date);
@@ -572,7 +572,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Email functionality
-  app.post('/api/email/send', isAuthenticated, async (req: any, res) => {
+  app.post('/api/email/send', async (req: any, res) => {
     try {
       const { recipients, subject, message, itemIds } = z.object({
         recipients: z.string(),
@@ -636,7 +636,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Email logs
-  app.get('/api/email/logs', isAuthenticated, async (req: any, res) => {
+  app.get('/api/email/logs', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const logs = await storage.getEmailLogs(userId);
@@ -648,7 +648,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Master data API endpoints
-  app.post('/api/projects', isAuthenticated, async (req, res) => {
+  app.post('/api/projects', async (req, res) => {
     try {
       const { name, departmentId } = req.body;
       if (!name || !departmentId) {
@@ -662,7 +662,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/projects/:id', isAuthenticated, async (req, res) => {
+  app.put('/api/projects/:id', async (req, res) => {
     try {
       const id = Number(req.params.id);
       const { name, departmentId } = req.body;
@@ -677,7 +677,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/departments', isAuthenticated, async (req, res) => {
+  app.post('/api/departments', async (req, res) => {
     try {
       const { name } = req.body;
       if (!name) {
@@ -691,7 +691,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/departments/:id', isAuthenticated, async (req, res) => {
+  app.put('/api/departments/:id', async (req, res) => {
     try {
       const id = Number(req.params.id);
       const { name } = req.body;
@@ -707,7 +707,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Lead names management endpoints
-  app.post('/api/lead-names', isAuthenticated, async (req, res) => {
+  app.post('/api/lead-names', async (req, res) => {
     try {
       const { name } = req.body;
       if (!name) {
@@ -721,7 +721,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/lead-names/:name', isAuthenticated, async (req, res) => {
+  app.delete('/api/lead-names/:name', async (req, res) => {
     try {
       const name = decodeURIComponent(req.params.name);
       await storage.deleteLeadName(name);
@@ -733,7 +733,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Email recipient routes
-  app.get('/api/email-recipients', isAuthenticated, async (req, res) => {
+  app.get('/api/email-recipients', async (req, res) => {
     try {
       const recipients = await storage.getEmailRecipients();
       res.json(recipients);
@@ -743,7 +743,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/email-recipients', isAuthenticated, async (req, res) => {
+  app.post('/api/email-recipients', async (req, res) => {
     try {
       const recipient = await storage.createEmailRecipient(req.body);
       res.status(201).json(recipient);
@@ -757,7 +757,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/email-recipients/:id', isAuthenticated, async (req, res) => {
+  app.put('/api/email-recipients/:id', async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const recipient = await storage.updateEmailRecipient(id, req.body);
@@ -768,7 +768,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/email-recipients/:id', isAuthenticated, async (req, res) => {
+  app.delete('/api/email-recipients/:id', async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       await storage.deleteEmailRecipient(id);
@@ -779,7 +779,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/email-recipients/active', isAuthenticated, async (req, res) => {
+  app.get('/api/email-recipients/active', async (req, res) => {
     try {
       const recipients = await storage.getActiveEmailRecipients();
       res.json(recipients);
@@ -790,7 +790,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Send meeting summary email
-  app.post('/api/send-meeting-summary', isAuthenticated, async (req: any, res) => {
+  app.post('/api/send-meeting-summary', async (req: any, res) => {
     try {
       const { meetingDate, recipientIds } = req.body;
       const userId = req.user.claims.sub;
@@ -822,7 +822,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Email logs
-  app.get('/api/email-logs', isAuthenticated, async (req: any, res) => {
+  app.get('/api/email-logs', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const logs = await storage.getEmailLogs(userId);
@@ -834,7 +834,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Meeting summary endpoints
-  app.post('/api/export-meeting-summary', isAuthenticated, async (req, res) => {
+  app.post('/api/export-meeting-summary', async (req, res) => {
     try {
       const { date } = req.body;
       const items = await storage.getCriticalItemsByCreatedDate(date);
@@ -851,7 +851,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/send-meeting-summary', isAuthenticated, async (req, res) => {
+  app.post('/api/send-meeting-summary', async (req, res) => {
     try {
       const { date, recipientIds } = req.body;
       const items = await storage.getCriticalItemsByCreatedDate(date);

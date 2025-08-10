@@ -14,38 +14,15 @@ import AuthPage from "@/pages/auth-page-simple";
 import NotFound from "@/pages/not-found";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
-
-  // Show loading screen during initial authentication check to prevent 401 flash
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
-        <div className="text-center space-y-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="text-gray-600">Loading application...</p>
-        </div>
-      </div>
-    );
-  }
-
+  // Remove authentication requirement - allow direct access to all pages
   return (
     <Switch>
-      {!isAuthenticated ? (
-        <>
-          <Route path="/auth" component={AuthPage} />
-          <Route path="/" component={AuthPage} />
-          <Route component={AuthPage} />
-        </>
-      ) : (
-        <>
-          <Route path="/" component={Dashboard} />
-          <Route path="/items" component={CriticalItems} />
-          <Route path="/history" component={History} />
-          <Route path="/masters" component={Masters} />
-          <Route path="/meeting-summary" component={MeetingSummary} />
-          <Route path="/auth" component={Dashboard} />
-        </>
-      )}
+      <Route path="/" component={Dashboard} />
+      <Route path="/items" component={CriticalItems} />
+      <Route path="/history" component={History} />
+      <Route path="/masters" component={Masters} />
+      <Route path="/meeting-summary" component={MeetingSummary} />
+      <Route path="/auth" component={AuthPage} />
       <Route component={NotFound} />
     </Switch>
   );
