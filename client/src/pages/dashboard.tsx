@@ -347,7 +347,7 @@ export default function Dashboard() {
             }
           }}
         >
-          <div className="bg-white rounded-lg shadow-xl w-96 h-[80vh] overflow-hidden relative">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl h-[90vh] overflow-hidden relative">
             {/* Close button X */}
             <button
               onClick={() => {
