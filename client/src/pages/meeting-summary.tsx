@@ -539,7 +539,7 @@ export default function MeetingSummary() {
                                 <td className="px-4 py-3 text-sm">{getStatusBadge(item.status)}</td>
                                 <td className="px-4 py-3 text-sm">{getCriticalityBadge(item.criticalityLevel)}</td>
                                 <td className="px-4 py-3 text-sm text-gray-900">
-                                  {format(new Date(item.createdAt), 'MMM dd, yyyy')}
+                                  {item.createdAt ? format(new Date(item.createdAt), 'MMM dd, yyyy') : '-'}
                                 </td>
                               </tr>
                             ))}
@@ -604,8 +604,8 @@ export default function MeetingSummary() {
                             <td className="px-4 py-3 text-sm">{getCriticalityBadge(item.criticalityLevel)}</td>
                             <td className="px-4 py-3 text-sm text-gray-900">
                               <div className="flex flex-col">
-                                <span className="font-medium">{format(new Date(item.createdAt), 'MMM dd, yyyy')}</span>
-                                <span className="text-xs text-gray-500">{format(new Date(item.createdAt), 'h:mm a')}</span>
+                                <span className="font-medium">{item.createdAt ? format(new Date(item.createdAt), 'MMM dd, yyyy') : '-'}</span>
+                                <span className="text-xs text-gray-500">{item.createdAt ? format(new Date(item.createdAt), 'h:mm a') : '-'}</span>
                               </div>
                             </td>
                             <td className="px-4 py-3 text-sm">
@@ -684,7 +684,7 @@ export default function MeetingSummary() {
                                 {item.whatIsPending}
                               </td>
                               <td className="px-4 py-3 text-sm text-gray-900 border-r">
-                                {format(new Date(item.startDate), 'MMM dd, yyyy')}
+                                {item.startDate ? format(new Date(item.startDate), 'MMM dd, yyyy') : '-'}
                               </td>
                               <td className="px-4 py-3 text-sm text-gray-900 border-r">
                                 {item.completionDate ? format(new Date(item.completionDate), 'MMM dd, yyyy') : '-'}

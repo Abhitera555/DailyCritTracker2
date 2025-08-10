@@ -92,6 +92,7 @@ export default function Dashboard() {
         if (item.leadName !== leadName) return false;
         
         // Check if item was created today (not a carry-forward from previous days)
+        if (!item.createdAt) return false;
         const itemCreatedDate = new Date(item.createdAt).toISOString().split('T')[0];
         const today = selectedDate;
         
@@ -318,7 +319,6 @@ export default function Dashboard() {
             <ItemsTable 
               title="Critical Items" 
               defaultFilters={{ date: selectedDate }}
-              showAddButton={false}
             />
           </main>
         </div>
