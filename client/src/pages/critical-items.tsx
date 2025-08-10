@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import Sidebar from "@/components/layout/sidebar";
@@ -8,7 +8,12 @@ import ItemsTable from "@/components/critical-items/items-table";
 
 export default function CriticalItems() {
   const { toast } = useToast();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const [sidebarFilters, setSidebarFilters] = useState({
+    highPriority: false,
+    myItems: false,
+    overdue: false,
+  });
 
   // Handle unauthorized access
   useEffect(() => {
@@ -37,7 +42,10 @@ export default function CriticalItems() {
     <div className="min-h-screen bg-gray-50">
       <div className="flex h-screen bg-gray-50">
         {/* Sidebar */}
-        <Sidebar />
+        <Sidebar 
+          onFilterChange={setSidebarFilters} 
+          activeFilters={sidebarFilters}
+        />
         
         {/* Main Content */}
         <div className="flex-1 flex flex-col overflow-hidden">
@@ -49,6 +57,7 @@ export default function CriticalItems() {
             {/* Critical Priority Items Table */}
             <ItemsTable 
               title="Critical Priority Items" 
+              defaultFilters={sidebarFilters}
             />
           </main>
         </div>

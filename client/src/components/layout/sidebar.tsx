@@ -9,9 +9,24 @@ import {
   Settings
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useAuth } from "@/hooks/useAuth";
 
-export default function Sidebar() {
+interface SidebarProps {
+  onFilterChange?: (filters: {
+    highPriority: boolean;
+    myItems: boolean;
+    overdue: boolean;
+  }) => void;
+  activeFilters?: {
+    highPriority: boolean;
+    myItems: boolean;
+    overdue: boolean;
+  };
+}
+
+export default function Sidebar({ onFilterChange, activeFilters = { highPriority: false, myItems: false, overdue: false } }: SidebarProps) {
   const [location] = useLocation();
+  const { user } = useAuth();
 
   const navigation = [
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -66,19 +81,34 @@ export default function Sidebar() {
           </h3>
           <div className="space-y-3">
             <div className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/40 transition-colors">
-              <Checkbox id="high-priority" className="data-[state=checked]:bg-red-500 data-[state=checked]:border-red-500" />
+              <Checkbox 
+                id="high-priority" 
+                checked={activeFilters.highPriority}
+                onCheckedChange={(checked) => onFilterChange?.({ ...activeFilters, highPriority: !!checked })}
+                className="data-[state=checked]:bg-red-500 data-[state=checked]:border-red-500" 
+              />
               <label htmlFor="high-priority" className="text-sm text-slate-600 font-medium cursor-pointer">
                 High Priority
               </label>
             </div>
             <div className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/40 transition-colors">
-              <Checkbox id="my-items" className="data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500" />
+              <Checkbox 
+                id="my-items" 
+                checked={activeFilters.myItems}
+                onCheckedChange={(checked) => onFilterChange?.({ ...activeFilters, myItems: !!checked })}
+                className="data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500" 
+              />
               <label htmlFor="my-items" className="text-sm text-slate-600 font-medium cursor-pointer">
                 My Items
               </label>
             </div>
             <div className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white/40 transition-colors">
-              <Checkbox id="overdue" className="data-[state=checked]:bg-orange-500 data-[state=checked]:border-orange-500" />
+              <Checkbox 
+                id="overdue" 
+                checked={activeFilters.overdue}
+                onCheckedChange={(checked) => onFilterChange?.({ ...activeFilters, overdue: !!checked })}
+                className="data-[state=checked]:bg-orange-500 data-[state=checked]:border-orange-500" 
+              />
               <label htmlFor="overdue" className="text-sm text-slate-600 font-medium cursor-pointer">
                 Overdue
               </label>

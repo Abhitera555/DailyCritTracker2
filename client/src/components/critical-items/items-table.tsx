@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Edit, Eye, Trash2, CheckCircle, Clock, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest } from "@/lib/queryClient";
 import { CriticalItemWithProject } from "@shared/schema";
@@ -32,13 +33,20 @@ import AddEditModal from "@/components/critical-items/add-edit-modal";
 
 interface ItemsTableProps {
   title: string;
-  defaultFilters?: any;
+  defaultFilters?: { 
+    date?: string;
+    highPriority?: boolean;
+    myItems?: boolean;
+    overdue?: boolean;
+    [key: string]: any;
+  };
 }
 
 export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
   const [editingItem, setEditingItem] = useState<CriticalItemWithProject | null>(null);
   const [deletingItemId, setDeletingItemId] = useState<number | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
 
   const queryParams = new URLSearchParams();
@@ -56,10 +64,33 @@ export default function ItemsTable({ title, defaultFilters }: ItemsTableProps) {
     retry: false,
   });
 
-  // Filter to show only critical priority items
-  const items = allItems?.filter((item: CriticalItemWithProject) => 
-    item.criticalityLevel === 'critical'
-  ) || [];
+  // Apply filters to items
+  const items = allItems?.filter((item: CriticalItemWithProject) => {
+    // Base filter: only critical priority items
+    if (item.criticalityLevel !== 'critical') return false;
+    
+    // High Priority filter (show critical and high)
+    if (defaultFilters?.highPriority && !['critical', 'high'].includes(item.criticalityLevel)) {
+      return false;
+    }
+    
+    // My Items filter (show items assigned to current user)
+    if (defaultFilters?.myItems && user) {
+      // Check if the item is assigned to current user (by leadName or firstName)
+      const userName = user.firstName || user.email?.split('@')[0] || '';
+      return item.leadName?.toLowerCase() === userName.toLowerCase();
+    }
+    
+    // Overdue filter (show items past their completion date)
+    if (defaultFilters?.overdue) {
+      if (!item.completionDate) return false;
+      const completionDate = new Date(item.completionDate);
+      const today = new Date();
+      return completionDate < today && item.status !== 'completed';
+    }
+    
+    return true;
+  }) || [];
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {

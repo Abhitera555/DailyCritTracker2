@@ -24,6 +24,11 @@ export default function Dashboard() {
   const [selectedLead, setSelectedLead] = useState<string | null>(null);
   const [showMeetingPanel, setShowMeetingPanel] = useState(false);
   const [tableFilters, setTableFilters] = useState({});
+  const [sidebarFilters, setSidebarFilters] = useState({
+    highPriority: false,
+    myItems: false,
+    overdue: false,
+  });
   
   const today = new Date().toISOString().split('T')[0];
 
@@ -129,7 +134,10 @@ export default function Dashboard() {
       
       <div className="flex h-screen bg-gradient-to-br from-slate-50 to-slate-100">
         {/* Sidebar */}
-        <Sidebar />
+        <Sidebar 
+          onFilterChange={setSidebarFilters} 
+          activeFilters={sidebarFilters}
+        />
         
         {/* Main Content */}
         <div className="flex-1 flex flex-col overflow-hidden">
@@ -318,7 +326,10 @@ export default function Dashboard() {
             {/* Critical Items Table */}
             <ItemsTable 
               title="Critical Items" 
-              defaultFilters={{ date: selectedDate }}
+              defaultFilters={{ 
+                date: selectedDate,
+                ...sidebarFilters
+              }}
             />
           </main>
         </div>
