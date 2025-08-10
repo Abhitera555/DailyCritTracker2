@@ -184,7 +184,8 @@ export default function AuthPage() {
       // Clear any error states
       setError("");
       
-      // Direct login successful, refresh auth state
+      // Optimistically update auth state for faster perceived performance
+      queryClient.setQueryData(["/api/auth/user"], data.user);
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       
       toast({
@@ -192,11 +193,11 @@ export default function AuthPage() {
         description: "Welcome to Daily Critical Items Tracker!",
       });
       
-      // Use setTimeout to ensure auth state is updated before redirect
+      // Reduced timeout for faster perceived performance
       setTimeout(() => {
         console.log('Redirecting to dashboard...');
         window.location.href = "/";
-      }, 500); // Increased timeout to ensure state updates
+      }, 100); // Reduced from 500ms to 100ms for faster redirect
     },
     onError: (error: any) => {
       console.log('Login mutation error:', error);

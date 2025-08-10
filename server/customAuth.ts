@@ -67,7 +67,7 @@ export function setupCustomAuth(app: Express) {
       httpOnly: true,
       secure: isProduction, // Use HTTPS in production deployments
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      sameSite: isProduction ? 'none' : 'lax' as const, // Allow cross-site cookies in production
+      sameSite: (isProduction ? 'none' : 'lax') as const, // Allow cross-site cookies in production
       domain: undefined, // Let browser determine domain
     },
     name: 'connect.sid', // Explicit session name
@@ -271,7 +271,7 @@ export function setupCustomAuth(app: Express) {
         return res.status(401).json({ message: "Please verify your email first" });
       }
 
-      // Direct login without OTP
+      // Direct login without OTP - optimized for speed
       req.login(user, (err) => {
         if (err) {
           console.error('Direct login error:', err);
@@ -279,6 +279,8 @@ export function setupCustomAuth(app: Express) {
         }
         
         console.log('Login successful for:', email, 'Session ID:', req.sessionID);
+        
+        // Send response immediately to improve perceived performance
         res.status(200).json({
           message: "Login successful",
           user: {
@@ -293,9 +295,10 @@ export function setupCustomAuth(app: Express) {
     } catch (error) {
       console.error("Login error:", error);
       console.error("Error stack:", error instanceof Error ? error.stack : 'No stack trace');
+      const errorMessage = error instanceof Error ? error.message : 'Login failed';
       res.status(500).json({ 
         message: "Internal server error during login",
-        error: process.env.NODE_ENV === 'development' ? error.message : 'Login failed'
+        error: process.env.NODE_ENV === 'development' ? errorMessage : 'Login failed'
       });
     }
   });
