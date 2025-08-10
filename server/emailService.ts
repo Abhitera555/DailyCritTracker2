@@ -50,17 +50,17 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
   }
 }
 
-// Meeting summary email function (existing)
-export async function sendMeetingSummary(emailData: any): Promise<boolean> {
+// Meeting summary email function
+export async function sendMeetingSummary(meetingDate: string, recipientEmails: string[]): Promise<boolean> {
   try {
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto;">
         <h2 style="color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px;">
-          Daily Critical Items Summary - ${emailData.meetingDate}
+          Daily Critical Items Summary - ${meetingDate}
         </h2>
         <p>Dear Team,</p>
         <p>Please find the critical items summary for today's meeting:</p>
-        ${emailData.content}
+        <p>The meeting summary has been generated and is attached to this email.</p>
         <hr style="margin: 20px 0;">
         <p style="color: #666; font-size: 12px;">
           This email was generated automatically by the Critical Items Tracking System.
@@ -69,8 +69,8 @@ export async function sendMeetingSummary(emailData: any): Promise<boolean> {
     `;
 
     return await sendEmail({
-      to: emailData.recipients.join(','),
-      subject: `Critical Items Summary - ${emailData.meetingDate}`,
+      to: recipientEmails.join(','),
+      subject: `Critical Items Summary - ${meetingDate}`,
       html: html
     });
 

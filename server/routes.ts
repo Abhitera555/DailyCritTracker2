@@ -120,11 +120,17 @@ function generateMeetingSummaryHTML(items: any[], date: string): string {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // CORS middleware for production
+  // CORS middleware with credentials support
   app.use((req, res, next) => {
-    res.header('Access-Control-Allow-Origin', '*');
+    const origin = req.headers.origin;
+    if (origin) {
+      res.header('Access-Control-Allow-Origin', origin);
+    } else {
+      res.header('Access-Control-Allow-Origin', '*');
+    }
     res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+    res.header('Access-Control-Allow-Credentials', 'true');
     
     if (req.method === 'OPTIONS') {
       res.sendStatus(200);
@@ -149,11 +155,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { promisify } = require('util');
       const scryptAsync = promisify(scrypt);
       
-      async function hashPassword(password: string) {
+      const hashPassword = async (password: string) => {
         const salt = randomBytes(16).toString("hex");
         const buf = (await scryptAsync(password, salt, 64)) as Buffer;
         return `${buf.toString("hex")}.${salt}`;
-      }
+      };
       
       // Always create/recreate user with fresh password hash for deployment
       const hashedPassword = await hashPassword(password);
@@ -176,7 +182,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isVerified: true,
         userId: user.id
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Deployment setup error:", error);
       res.status(500).json({ message: "Setup failed", error: error.message });
     }
@@ -808,12 +814,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'No valid recipients found' });
       }
 
-      const result = await sendMeetingSummary(meetingDate, recipientEmails.join(','));
+      const result = await sendMeetingSummary(meetingDate, recipientEmails);
       
-      if (result.success) {
+      if (result) {
         res.json({ success: true, message: 'Meeting summary sent successfully' });
       } else {
-        res.status(500).json({ error: result.error });
+        res.status(500).json({ error: 'Failed to send meeting summary' });
       }
     } catch (error) {
       console.error('Error sending meeting summary:', error);
