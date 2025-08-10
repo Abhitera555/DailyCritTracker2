@@ -41,10 +41,10 @@ export default function MeetingSummary() {
 
   // Fetch today's critical items (only items created on this date)
   const { data: criticalItems = [], isLoading } = useQuery({
-    queryKey: ['/api/critical-items', selectedDate],
+    queryKey: ['/api/meeting-summary', selectedDate],
     queryFn: async () => {
-      const response = await fetch(`/api/critical-items/${selectedDate}`);
-      if (!response.ok) throw new Error('Failed to fetch critical items');
+      const response = await fetch(`/api/meeting-summary/${selectedDate}`);
+      if (!response.ok) throw new Error('Failed to fetch meeting summary');
       return response.json();
     },
   });

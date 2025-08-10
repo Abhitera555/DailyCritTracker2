@@ -87,7 +87,17 @@ export default function Dashboard() {
     if (!Array.isArray(todayItems) || !Array.isArray(leadNames)) return [];
     
     return leadNames.map((leadName: string) => {
-      const leadItems = todayItems.filter((item: any) => item.leadName === leadName);
+      // Filter items created today for this lead (not carried forward items)
+      const leadItems = todayItems.filter((item: any) => {
+        if (item.leadName !== leadName) return false;
+        
+        // Check if item was created today (not a carry-forward from previous days)
+        const itemCreatedDate = new Date(item.createdAt).toISOString().split('T')[0];
+        const today = selectedDate;
+        
+        return itemCreatedDate === today;
+      });
+      
       const completedItems = leadItems.filter((item: any) => item.status === 'completed');
       
       return {
