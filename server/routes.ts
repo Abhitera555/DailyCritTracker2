@@ -431,7 +431,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/critical-items', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub || "unknown";
       const data = insertCriticalItemSchema.parse({
         ...req.body,
         createdBy: userId,
@@ -453,7 +453,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put('/api/critical-items/:id', isAuthenticated, async (req: any, res) => {
     try {
       const id = Number(req.params.id);
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id || req.user?.claims?.sub || "unknown";
       const data = insertCriticalItemSchema.parse({
         ...req.body,
         updatedBy: userId,
