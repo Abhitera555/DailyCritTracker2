@@ -369,6 +369,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Critical Items routes
+  // Get all critical items for activities report
+  app.get('/api/critical-items/all', isAuthenticated, async (req, res) => {
+    try {
+      console.log('[API] Fetching all critical items for activities report');
+      const items = await storage.getAllCriticalItems();
+      console.log(`[API] Retrieved ${items.length} total critical items`);
+      res.json(items);
+    } catch (error) {
+      console.error('[API] Error fetching all critical items:', error);
+      res.status(500).json({ 
+        message: 'Failed to fetch critical items',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   app.get('/api/critical-items', isAuthenticated, async (req, res) => {
     try {
       const filters = {

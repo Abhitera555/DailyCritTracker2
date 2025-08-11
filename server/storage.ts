@@ -52,6 +52,7 @@ export interface IStorage {
     status?: string;
     search?: string;
   }): Promise<CriticalItemWithProject[]>;
+  getAllCriticalItems(): Promise<CriticalItemWithProject[]>;
   getCriticalItemById(id: number): Promise<CriticalItemWithProject | undefined>;
   createCriticalItem(item: InsertCriticalItem): Promise<CriticalItem>;
   updateCriticalItem(id: number, item: Partial<InsertCriticalItem>): Promise<CriticalItem>;
@@ -346,6 +347,52 @@ export class DatabaseStorage implements IStorage {
     const results = await query.orderBy(desc(criticalItems.updatedAt));
     
     return results as CriticalItemWithProject[];
+  }
+
+  async getAllCriticalItems(): Promise<CriticalItemWithProject[]> {
+    const results = await db
+      .select({
+        id: criticalItems.id,
+        leadName: criticalItems.leadName,
+        description: criticalItems.description,
+        projectId: criticalItems.projectId,
+        whatIsDone: criticalItems.whatIsDone,
+        whatIsPending: criticalItems.whatIsPending,
+        startDate: criticalItems.startDate,
+        completionDate: criticalItems.completionDate,
+        resourceRequirement: criticalItems.resourceRequirement,
+        criticalityLevel: criticalItems.criticalityLevel,
+        meetingDate: criticalItems.meetingDate,
+        status: criticalItems.status,
+        createdBy: criticalItems.createdBy,
+        updatedBy: criticalItems.updatedBy,
+        createdAt: criticalItems.createdAt,
+        updatedAt: criticalItems.updatedAt,
+        project: {
+          id: projects.id,
+          name: projects.name,
+          departmentId: projects.departmentId,
+          createdAt: projects.createdAt,
+          department: {
+            id: departments.id,
+            name: departments.name,
+            createdAt: departments.createdAt,
+          },
+        },
+      })
+      .from(criticalItems)
+      .leftJoin(projects, eq(criticalItems.projectId, projects.id))
+      .leftJoin(departments, eq(projects.departmentId, departments.id))
+      .orderBy(desc(criticalItems.createdAt));
+
+    return results.map(result => ({
+      ...result,
+      projectName: result.project?.name || 'Unknown Project',
+      departmentName: result.project?.department?.name || 'Unknown Department',
+      resourcesRequired: result.resourceRequirement,
+      targetDate: result.startDate,
+      remarks: result.whatIsPending
+    })) as CriticalItemWithProject[];
   }
 
   async getLeadNames(): Promise<string[]> {

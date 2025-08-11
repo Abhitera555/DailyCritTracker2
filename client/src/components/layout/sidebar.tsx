@@ -6,7 +6,8 @@ import {
   History, 
   BarChart3,
   Filter,
-  Settings
+  Settings,
+  Activity
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/hooks/useAuth";
@@ -31,6 +32,7 @@ export default function Sidebar({ onFilterChange, activeFilters = { highPriority
   const navigation = [
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
     { name: "Critical Priority Items", href: "/items", icon: List },
+    { name: "Activities Report", href: "/activities-report", icon: Activity },
     { name: "History", href: "/history", icon: History },
     { name: "Masters", href: "/masters", icon: Settings },
   ];
