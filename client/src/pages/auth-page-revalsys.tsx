@@ -199,7 +199,7 @@ export default function AuthPageRevalsys() {
                     Signing in...
                   </>
                 ) : (
-                  "Sign In to Dashboard"
+                  "Sign In"
                 )}
               </Button>
             </form>
