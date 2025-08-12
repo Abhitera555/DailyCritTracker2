@@ -18,16 +18,18 @@ export default function AuthPage() {
   const [activeTab, setActiveTab] = useState("login");
   
   // Registration states
-  const [regEmail, setRegEmail] = useState("");
+  const [regEmail, setRegEmail] = useState("@revalsys.in");
   const [regPassword, setRegPassword] = useState("");
   const [regFirstName, setRegFirstName] = useState("");
   const [regLastName, setRegLastName] = useState("");
-  const [regOtp, setRegOtp] = useState("");
+  const [regOtp, setRegOtp] = useState("12345");
   const [showRegOtp, setShowRegOtp] = useState(false);
   
   // Login states
-  const [loginEmail, setLoginEmail] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
+  const [loginEmail, setLoginEmail] = useState("abhishekt@revalsys.in");
+  const [loginPassword, setLoginPassword] = useState("Abhi@hr123");
+  const [loginOtp, setLoginOtp] = useState("");
+  const [showLoginOtp, setShowLoginOtp] = useState(false);
   
   // Error states
   const [error, setError] = useState("");
@@ -98,6 +100,24 @@ export default function AuthPage() {
     },
   });
 
+  // Login verification mutation (if OTP needed)
+  const verifyLoginMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/auth/verify-login", {
+        email: loginEmail,
+        otp: loginOtp
+      });
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      window.location.href = "/";
+    },
+    onError: (error: any) => {
+      setError(error.message || "Verification failed");
+    },
+  });
+
   // Resend OTP mutations
   const resendRegOtpMutation = useMutation({
     mutationFn: async () => {
@@ -117,7 +137,23 @@ export default function AuthPage() {
     },
   });
 
-
+  const resendLoginOtpMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/auth/resend-login-otp", {
+        email: loginEmail
+      });
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "OTP Sent",
+        description: data.message,
+      });
+    },
+    onError: (error: any) => {
+      setError(error.message || "Failed to resend OTP");
+    },
+  });
 
   // Redirect if already authenticated
   if (!isLoading && isAuthenticated) {
@@ -220,7 +256,7 @@ export default function AuthPage() {
                         <Input
                           id="login-email"
                           type="email"
-                          placeholder="Enter your email"
+                          placeholder="Enter your Revalsys email"
                           value={loginEmail}
                           onChange={(e) => setLoginEmail(e.target.value)}
                           className="pl-10"

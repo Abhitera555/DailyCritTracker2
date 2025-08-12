@@ -12,7 +12,7 @@ import Masters from "@/pages/masters";
 import MeetingSummary from "@/pages/meeting-summary";
 import ItemDetails from "@/pages/item-details";
 import ActivitiesReport from "@/pages/activities-report";
-import AuthPage from "@/pages/auth-page-simple";
+import AuthPageRevalsys from "@/pages/auth-page-revalsys";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -34,9 +34,9 @@ function Router() {
     <Switch>
       {!isAuthenticated ? (
         <>
-          <Route path="/auth" component={AuthPage} />
-          <Route path="/" component={AuthPage} />
-          <Route component={AuthPage} />
+          <Route path="/auth" component={AuthPageRevalsys} />
+          <Route path="/" component={AuthPageRevalsys} />
+          <Route component={AuthPageRevalsys} />
         </>
       ) : (
         <>
