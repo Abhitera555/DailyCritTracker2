@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Mail, Lock, CheckCircle, Building2 } from "lucide-react";
+import { Loader2, Mail, Lock, CheckCircle } from "lucide-react";
+import revalsysLogo from "@assets/logo-2_1754996505632.jpg";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -97,10 +98,14 @@ export default function AuthPageRevalsys() {
         {/* Hero Section - Company Branding */}
         <div className="text-center lg:text-left space-y-8">
           <div className="space-y-6">
-            <div className="flex items-center justify-center lg:justify-start space-x-3 mb-6">
-              <Building2 className="w-12 h-12 text-blue-600" />
+            <div className="flex items-center justify-center lg:justify-start space-x-4 mb-6">
+              <img 
+                src={revalsysLogo} 
+                alt="Revalsys Logo" 
+                className="w-16 h-16 rounded-full object-cover shadow-lg"
+              />
               <div>
-                <h2 className="text-2xl font-bold text-gray-800">Revalsys</h2>
+                <h2 className="text-3xl font-bold text-gray-800">Revalsys</h2>
                 <p className="text-sm text-gray-600">Critical Items Tracker</p>
               </div>
             </div>
