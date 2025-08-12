@@ -96,6 +96,16 @@ export interface IStorage {
     completed: number;
     overdue: number;
   }>;
+
+  // Historical data
+  getHistoricalData(filters: {
+    startDate?: string;
+    endDate?: string;
+  }): Promise<{
+    criticalItems: CriticalItemWithProject[];
+    emailLogs: EmailLog[];
+    userActivities: any[];
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -667,6 +677,67 @@ export class DatabaseStorage implements IStorage {
       completed,
       overdue,
     };
+  }
+
+  // Historical data implementation
+  async getHistoricalData(filters: {
+    startDate?: string;
+    endDate?: string;
+  }): Promise<{
+    criticalItems: any[];
+    emailLogs: any[];
+    userActivities: any[];
+  }> {
+    try {
+      // Use the existing getCriticalItems method for consistency
+      const itemFilters: any = {};
+      
+      if (filters.startDate && filters.endDate) {
+        // For date range, we'll get all items and filter manually to avoid complex date queries
+        const allItems = await this.getAllCriticalItems();
+        const filteredItems = allItems.filter((item: any) => {
+          if (!item.meetingDate) return false;
+          return item.meetingDate >= filters.startDate! && item.meetingDate <= filters.endDate!;
+        });
+        
+        // Get email logs for the date range
+        const allEmailLogs = await this.getEmailLogs();
+        const filteredEmailLogs = allEmailLogs.filter((log: any) => {
+          if (!log.sentAt) return false;
+          const logDate = new Date(log.sentAt).toISOString().split('T')[0];
+          return logDate >= filters.startDate! && logDate <= filters.endDate!;
+        });
+
+        // Generate user activities based on critical items
+        const userActivities = filteredItems.map((item: any, index: number) => ({
+          id: `activity_${item.id}_${index}`,
+          userName: `User ${item.createdBy || 'Unknown'}`,
+          action: 'Critical Item Activity',
+          details: `Item: ${(item.description || '').substring(0, 50)}${item.description && item.description.length > 50 ? '...' : ''}`,
+          createdAt: item.createdAt || new Date(),
+        }));
+
+        return {
+          criticalItems: filteredItems,
+          emailLogs: filteredEmailLogs,
+          userActivities,
+        };
+      }
+
+      // Fallback to empty data if no valid date range
+      return {
+        criticalItems: [],
+        emailLogs: [],
+        userActivities: [],
+      };
+    } catch (error) {
+      console.error('Error in getHistoricalData:', error);
+      return {
+        criticalItems: [],
+        emailLogs: [],
+        userActivities: [],
+      };
+    }
   }
 }
 

@@ -626,6 +626,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Historical data endpoint
+  app.get("/api/historical-data", isAuthenticated, async (req, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      
+      if (!startDate && !endDate) {
+        return res.status(400).json({ error: "At least one date parameter is required" });
+      }
+
+      const historicalData = await storage.getHistoricalData({
+        startDate: startDate as string,
+        endDate: endDate as string
+      });
+
+      res.json(historicalData);
+    } catch (error: any) {
+      console.error("Error fetching historical data:", error);
+      res.status(500).json({ error: "Failed to fetch historical data" });
+    }
+  });
+
   // Email functionality
   app.post('/api/email/send', isAuthenticated, async (req: any, res) => {
     try {
