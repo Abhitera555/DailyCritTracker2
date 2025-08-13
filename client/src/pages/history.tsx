@@ -219,7 +219,7 @@ export default function History() {
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-gray-600">Critical Items</p>
+                        <p className="text-sm text-gray-600">Daily Items</p>
                         <p className="text-2xl font-bold">{criticalItems.length}</p>
                       </div>
                       <AlertTriangle className="h-8 w-8 text-red-500" />
@@ -254,12 +254,12 @@ export default function History() {
             {/* Historical Data Tables */}
             {Object.keys(appliedFilters).length > 0 && (
               <div className="space-y-6">
-                {/* Critical Items */}
+                {/* Daily Items */}
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <AlertTriangle className="h-5 w-5 text-red-500" />
-                      Critical Items ({criticalItems.length})
+                      Daily Items ({criticalItems.length})
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -302,7 +302,7 @@ export default function History() {
                       </Table>
                     ) : (
                       <div className="text-center text-gray-500 py-8">
-                        No critical items found for the selected date range
+                        No daily items found for the selected date range
                       </div>
                     )}
                   </CardContent>
