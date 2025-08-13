@@ -63,6 +63,21 @@ export default function History() {
   // Fetch historical data based on applied filters
   const { data: historicalData, isLoading: dataLoading } = useQuery({
     queryKey: ['/api/historical-data', appliedFilters],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (appliedFilters.startDate) params.append('startDate', appliedFilters.startDate);
+      if (appliedFilters.endDate) params.append('endDate', appliedFilters.endDate);
+      
+      const response = await fetch(`/api/historical-data?${params.toString()}`, {
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch historical data');
+      }
+      
+      return response.json();
+    },
     enabled: Object.keys(appliedFilters).length > 0,
   });
 
@@ -142,7 +157,11 @@ export default function History() {
                           mode="single"
                           selected={endDate}
                           onSelect={setEndDate}
-                          disabled={(date) => date > new Date() || (startDate && date < startDate)}
+                          disabled={(date) => {
+                            if (date > new Date()) return true;
+                            if (startDate && date < startDate) return true;
+                            return false;
+                          }}
                           initialFocus
                         />
                       </PopoverContent>
@@ -263,18 +282,18 @@ export default function History() {
                         <TableBody>
                           {criticalItems.map((item: any, index: number) => (
                             <TableRow key={index}>
-                              <TableCell>{format(new Date(item.date), "MMM dd, yyyy")}</TableCell>
+                              <TableCell>{format(new Date(item.meetingDate || item.createdAt), "MMM dd, yyyy")}</TableCell>
                               <TableCell>{item.leadName}</TableCell>
                               <TableCell>{item.project?.name || 'N/A'}</TableCell>
                               <TableCell className="max-w-xs truncate">{item.description}</TableCell>
                               <TableCell>
-                                <Badge variant={item.status === 'Completed' ? 'default' : item.status === 'In Progress' ? 'secondary' : 'destructive'}>
+                                <Badge variant={item.status === 'completed' ? 'default' : item.status === 'in_progress' ? 'secondary' : 'destructive'}>
                                   {item.status}
                                 </Badge>
                               </TableCell>
                               <TableCell>
-                                <Badge variant={item.criticality === 'High' ? 'destructive' : item.criticality === 'Medium' ? 'secondary' : 'outline'}>
-                                  {item.criticality}
+                                <Badge variant={item.criticalityLevel === 'high' ? 'destructive' : item.criticalityLevel === 'medium' ? 'secondary' : 'outline'}>
+                                  {item.criticalityLevel}
                                 </Badge>
                               </TableCell>
                             </TableRow>
