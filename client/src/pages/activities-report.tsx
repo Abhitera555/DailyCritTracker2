@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Calendar, User, Building, AlertTriangle, CheckCircle, Clock, Target, Download, Filter, Search, Activity } from "lucide-react";
+import { ArrowLeft, Calendar, User, Building, AlertTriangle, CheckCircle, Clock, Target, Download, Filter, Search, Activity, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -236,47 +236,95 @@ export default function ActivitiesReport() {
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-2 block">From Date</label>
-                <Input
-                  type="date"
-                  value={dateRange.from}
-                  onChange={(e) => setDateRange({...dateRange, from: e.target.value})}
-                />
+                <div className="relative">
+                  <Input
+                    type="date"
+                    value={dateRange.from}
+                    onChange={(e) => setDateRange({...dateRange, from: e.target.value})}
+                  />
+                  {dateRange.from && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0 hover:bg-gray-100"
+                      onClick={() => setDateRange({...dateRange, from: ''})}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  )}
+                </div>
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-2 block">To Date</label>
-                <Input
-                  type="date"
-                  value={dateRange.to}
-                  onChange={(e) => setDateRange({...dateRange, to: e.target.value})}
-                />
+                <div className="relative">
+                  <Input
+                    type="date"
+                    value={dateRange.to}
+                    onChange={(e) => setDateRange({...dateRange, to: e.target.value})}
+                  />
+                  {dateRange.to && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0 hover:bg-gray-100"
+                      onClick={() => setDateRange({...dateRange, to: ''})}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  )}
+                </div>
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-2 block">Status</label>
-                <Select value={filterStatus} onValueChange={setFilterStatus}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="All Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Status</SelectItem>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="in-progress">In Progress</SelectItem>
-                    <SelectItem value="completed">Completed</SelectItem>
-                  </SelectContent>
-                </Select>
+                <div className="relative">
+                  <Select value={filterStatus} onValueChange={setFilterStatus}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Status</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="in-progress">In Progress</SelectItem>
+                      <SelectItem value="completed">Completed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {filterStatus && filterStatus !== 'all' && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-8 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0 hover:bg-gray-100"
+                      onClick={() => setFilterStatus('all')}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  )}
+                </div>
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-2 block">Lead</label>
-                <Select value={filterLead} onValueChange={setFilterLead}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="All Leads" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Leads</SelectItem>
-                    {leadNames.map((lead: string) => (
-                      <SelectItem key={lead} value={lead}>{lead}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="relative">
+                  <Select value={filterLead} onValueChange={setFilterLead}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Leads" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Leads</SelectItem>
+                      {leadNames.map((lead: string) => (
+                        <SelectItem key={lead} value={lead}>{lead}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {filterLead && filterLead !== 'all' && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-8 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0 hover:bg-gray-100"
+                      onClick={() => setFilterLead('all')}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  )}
+                </div>
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-2 block">Search</label>
@@ -286,8 +334,18 @@ export default function ActivitiesReport() {
                     placeholder="Search description, lead, project..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
+                    className="pl-10 pr-8"
                   />
+                  {searchTerm && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0 hover:bg-gray-100"
+                      onClick={() => setSearchTerm('')}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>
