@@ -692,43 +692,55 @@ export class DatabaseStorage implements IStorage {
       // Use the existing getCriticalItems method for consistency
       const itemFilters: any = {};
       
-      if (filters.startDate && filters.endDate) {
-        // For date range, we'll get all items and filter manually to avoid complex date queries
-        const allItems = await this.getAllCriticalItems();
-        const filteredItems = allItems.filter((item: any) => {
-          if (!item.meetingDate) return false;
-          return item.meetingDate >= filters.startDate! && item.meetingDate <= filters.endDate!;
-        });
+      // Get all items and filter based on available date filters
+      const allItems = await this.getAllCriticalItems();
+      const filteredItems = allItems.filter((item: any) => {
+        // If no date filters, return all items
+        if (!filters.startDate && !filters.endDate) return true;
         
-        // Get email logs for the date range
-        const allEmailLogs = await this.getEmailLogs();
-        const filteredEmailLogs = allEmailLogs.filter((log: any) => {
-          if (!log.sentAt) return false;
-          const logDate = new Date(log.sentAt).toISOString().split('T')[0];
-          return logDate >= filters.startDate! && logDate <= filters.endDate!;
-        });
+        // Use meetingDate or createdAt for filtering
+        const itemDate = item.meetingDate || (item.createdAt ? new Date(item.createdAt).toISOString().split('T')[0] : null);
+        if (!itemDate) return false;
+        
+        // Apply start date filter if provided
+        if (filters.startDate && itemDate < filters.startDate) return false;
+        
+        // Apply end date filter if provided
+        if (filters.endDate && itemDate > filters.endDate) return false;
+        
+        return true;
+      });
+      
+      // Get email logs for the date range
+      const allEmailLogs = await this.getEmailLogs();
+      const filteredEmailLogs = allEmailLogs.filter((log: any) => {
+        if (!filters.startDate && !filters.endDate) return true;
+        
+        if (!log.sentAt) return false;
+        const logDate = new Date(log.sentAt).toISOString().split('T')[0];
+        
+        // Apply start date filter if provided
+        if (filters.startDate && logDate < filters.startDate) return false;
+        
+        // Apply end date filter if provided
+        if (filters.endDate && logDate > filters.endDate) return false;
+        
+        return true;
+      });
 
-        // Generate user activities based on critical items
-        const userActivities = filteredItems.map((item: any, index: number) => ({
-          id: `activity_${item.id}_${index}`,
-          userName: `User ${item.createdBy || 'Unknown'}`,
-          action: 'Critical Item Activity',
-          details: `Item: ${(item.description || '').substring(0, 50)}${item.description && item.description.length > 50 ? '...' : ''}`,
-          createdAt: item.createdAt || new Date(),
-        }));
+      // Generate user activities based on critical items
+      const userActivities = filteredItems.map((item: any, index: number) => ({
+        id: `activity_${item.id}_${index}`,
+        userName: `User ${item.createdBy || 'Unknown'}`,
+        action: 'Critical Item Activity',
+        details: `Item: ${(item.description || '').substring(0, 50)}${item.description && item.description.length > 50 ? '...' : ''}`,
+        createdAt: item.createdAt || new Date(),
+      }));
 
-        return {
-          criticalItems: filteredItems,
-          emailLogs: filteredEmailLogs,
-          userActivities,
-        };
-      }
-
-      // Fallback to empty data if no valid date range
       return {
-        criticalItems: [],
-        emailLogs: [],
-        userActivities: [],
+        criticalItems: filteredItems,
+        emailLogs: filteredEmailLogs,
+        userActivities,
       };
     } catch (error) {
       console.error('Error in getHistoricalData:', error);
